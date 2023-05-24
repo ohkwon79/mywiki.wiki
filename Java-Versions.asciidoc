@@ -1,0 +1,258 @@
+== Java Versions
+|===
+| Version | Name | LTS | Released | Active Support | Security Support | Latest
+| 24 | Java SE 24 | | 2025-03-18 | | |
+| 23 | Java SE 23 | | 2024-09-17 | | |
+| 22 | Java SE 22 | | 2024-03-19 | | |
+| 21 | Java SE 21 | LTS | 2023-09-19 | 2028-09 | 2031-09 |
+| 20 | https://docs.oracle.com/en/java/javase/20/index.html[Java SE 20] | | 2023-03-21 | 2023-09-19 | 2023-09-19 | 20.0.1
+| 19 | https://docs.oracle.com/en/java/javase/19/index.html[Java SE 19] | | 2022-09-20 | 2023-03-21 | 2023-03-21 | 19.0.2
+| 18 | https://docs.oracle.com/en/java/javase/18/[Java SE 18] | | 2022-03-22 | 2022-09-20 | 2022-09-20 | 18.0.2.1
+| 17 | https://docs.oracle.com/en/java/javase/17/[Java SE 17] | LTS | 2021-09-14 | 2026-09-30 | 2029-09-30 | 17.0.7
+| 16 | https://docs.oracle.com/en/java/javase/16/[Java SE 16] | | 2021-03-16 | 2021-09-14 | 2021-09-14 | 16.0.2
+| 15 | https://docs.oracle.com/en/java/javase/15/[Java SE 15] | | 2020-09-15 | 2021-03-16 | 2021-03-16 | 15.0.2
+| 14 | https://docs.oracle.com/en/java/javase/14/[Java SE 14] | | 2020-03-17 | 2020-09-16 | 2020-09-16 | 14.0.2
+| 13 | https://docs.oracle.com/en/java/javase/13/[Java SE 13] | | 2019-09-17 | 2020-03-17 | 2020-03-17 | 13.0.2
+| 12 | https://docs.oracle.com/en/java/javase/12/[Java SE 12] | | 2019-03-19 | 2019-09-17 | 2019-09-17 | 12.0.2
+| 11 | https://docs.oracle.com/en/java/javase/11/[Java SE 11] | LTS | 2018-09-25 | 2023-09-30 | 2026-09-30 | 11.0.19
+| 10 | https://docs.oracle.com/javase/10/[Java SE 10] | | 2018-03-20 | 2018-09-25 | 2018-09-25 | 10.0.2
+| 9 | https://docs.oracle.com/javase/9/[Java SE 9] | | 2017-09-21 | 2018-03-20 | 2018-03-20 | 9.0.4
+| 8 | https://docs.oracle.com/javase/8/[Java SE 8] | LTS | 2014-03-18 | 2022-03-31 | 2030-12-31 | 8u371
+| 7 | https://docs.oracle.com/javase/7/docs/index.html[Java SE 7] | LTS | 2011-07-28 | 2019-07-31 | 2022-07-31 | 7u351
+| 6 | https://docs.oracle.com/javase/6/docs/index.html[Java SE 6] | LTS | 2006-12-11 | 2015-12-31 | 2018-12-31 | 6u211
+| 5.0 | https://docs.oracle.com/javase/1.5.0/docs/[J2SE 5.0] | LTS | 2004-09-30 | 2009-10-30 | 2009-10-30 | 5.0u85
+| 1.4 | J2SE 1.4 | LTS | 2002-02-06 | 2008-10-30 | 2008-10-30 | 1.4.2_42
+| 1.3 | J2SE 1.3 | LTS | 2000-05-08 | 2006-03-31 | 2006-03-31 | 1.3.1_32
+| 1.2 | J2SE 1.2 | LTS | 1998-12-08 | 2003-11-30 | 2003-11-30 | 1.2.2_18
+| 1.1 | JDK 1.1 | LTS | 1997-02-19 | 2002-10-09 | 2002-10-09 | 1.1.8_010
+| 1.0 | JDK 1.0 | | 1996-01-23 | 1996-05-07 | 1996-05-07 | 1.0.2
+|===
+
+== GC
+|===
+| Name | since | since exp | deprecated | removed |  default | description 
+| ZGC | JDK 15 | JDK 11 | | | The Z Garbage Collector
+| G1GC | JDK 7u4 | JDK 6u14 | | | JDK 9 | https://www.oracle.com/java/technologies/javase/hotspot-garbage-collection.html[Garbage First Garbage Collector]
+| CMS | | | JDK 9 | JDK 14 | | Concurrent Mark Sweep Collector
+| Parallel | | | | | | Parallel Collector
+| Serial | | | | | | Serial Collector
+|===
+
+https://www.oracle.com/java/technologies/tuning-garbage-collection-v50-java-virtual-machine.html [Java 5]
+
+== 버전별 주요 추가 사항
+=== Java SE 12
+
+=== Java SE 11
+* Unicode 10 (JEP 327)
+* Http Client (JEP 321)
+* Collection.toArray(intFunction) 메소드
+* Updated Locale Data to Unicode CLDR v33
+* ZGC A Scalable Low-Latency Garbage Collector (Experimental) (JEP 333)
+* Epsilon, A No-Op Garbage Collector (JEP 318)
+* Transport Layer Security (TLS) 1.3  (JEP 332)
+* Local-Variable Syntax for Lambda Parameters (JEP 323)
+Remove
+* Removal of sun.misc.Unsafe.defineClass
+* Removal of Thread.destroy() and Thread.stop(Throwable) Methods
+* Removal of sun.nio.ch.disableSystemWideOverlappingFileLockCheck Property
+* Removal of sun.locale.formatasdefault Property
+* Removal of JVM-MANAGEMENT-MIB.mib
+* Removal of SNMP Agent
+* JEP 320 Remove the Java EE and CORBA Modules
+Deprecation
+* ThreadPoolExecutor Should Not Specify a Dependency on Finalization
+* Deprecated NSWindowStyleMaskTexturedBackground
+* JEP 335 Deprecate the Nashorn JavaScript Engine
+* Deprecate -XX+AggressiveOpts
+* Deprecate Stream-Based GSSContext Methods
+* JEP 336 Deprecate the Pack200 Tools and API
+
+=== Java SE 10
+* https://docs.oracle.com/javase/10/language/toc.htm#JSLAN-GUID-7D5FDD65-ACE4-4B3C-80F4-CC01CBD211A4[Language]
+** var . 지역변수 타입추론
+* core-lib
+** Optinoal.orElseThrow()
+** Unmodifiable Collection. List.copyOf, Set.copyOf, Map.copyOf, Collectors.toUnmodifiableList, Collectors.toUnmodifiableSet, Collectors.toUnmodifiableMap
+** Remove Runtime.getLocalizedInputStream and Runtime.getLocalizedOutputStream
+** Remove RMI Server-Side Multiplex Protocol
+* security
+** deprecated java.security.{Certificate, Identity, IdentityScope, Signer} classes
+** deprecated java.security.acl API
+** deprecated javax.security.auth.Policy class
+* core-svc
+** Deprecated SNMP Monitoring Support
+* tools
+** Remove javah
+* Class File Version Number : 54.0
+
+=== Java SE 9
+* https://docs.oracle.com/javase/10/language/toc.htm#JSLAN-GUID-B06D7006-D9F4-42F8-AD21-BF861747EDCF[Language] (JEP 213)
+** @SafeVargs 를 private instance 메소드에 사용 가능함
+** try-with-resource 에서 resource 부분에 변수를 선언하여 사용가능
+** 익명 클래스에 diamond (<>) 사용 가능
+** _ 한글자로 된 식별자는 허용되지 않음
+** interface에 private 메소드 허용함
+* tools
+** jshell : java REPL(Read-Eval-Print-Loop) Shell (JEP 222)
+** jcmd : additional diagnostic commands (JEP 228)
+** jdk 에서 hprof 에이전트 제거됨 (JEP 240)
+** jhat 제거 (JEP 241)
+** 컴파일시 -source, -target, --release 옵션 지원 ( older 버전 컴파일 지원 향상 ) (JEP 247)
+** jlink : java linker (JEP 282)
+* Security
+** Datagram Transport Layer Security(DTLS) 지원 (JEP 219)
+** TLS Application-Layer Protocol Negotiation Extension(ALPN) (JEP 244)
+** OCSP Stapling for TLS (JEP 249)
+** SHA-1 인증서 disable (JEP 288)
+** PKCS12 Keystore default (JEP 229)
+** SHA-3 Hash 알고리즘 지원 (JEP 287)
+* Deployment
+** Java Plugin deprecated
+** Applet API deprecated (JEP 289)
+** Modular Java Application Packaging (JEP 275)
+* Javadoc
+** HTML5 지원 (JEP 224)
+** Javadoc search (JEP 225)
+** Modular System (JEP 226)
+* GC
+** G1 GC default (JEP 248)
+** CMS GC deprecated (JEP 291)
+* Core libraries
+** VarHandle - Variable Haldle (JEP 193)
+** Compact String - string 이 사용하는 메모리 공간 줄임 (JEP 254)
+** Platform Logging API and Service (JEP 264)
+** CompletableFuture 가 Flow(reactive streams)를 지원함 (JEP 266)
+** XML Catalogs (JEP 268)
+** Factory Method List.of, Set.of, Map.of (JEP 269)
+** Enhanced Method Handles. (JEP 274)
+** Deprecation 개선. forRemoval, since 파라미터 지원 (JEP 277) jdeprscan 명령으로 검색 가능
+** Spin-Wait Hints (JEP 285)
+** Filter Incoming Serialization Data (JEP 290)
+** Stack-Walking API (JEP 259) (java.lang.Stackwalker)
+* Internationalization
+** Unicode 8.0 (JEP 267)
+** CLDR Locale Data Enabled by default (JEP 252)
+** UTF-8 Properties Files (JEP 226)
+* Modular JDK. Project Jigsaw (JEP 200)
+=== Java SE 8
+* 언어 변화
+** Lambda expression 지원 (Project Lambda)
+** Method Reference 지원
+** Interface에 default 메소드 지원
+** 반복된 Annotation 지원
+** 타입 추론 개선
+** 메소드 파라미터 reflection 지원
+* Collections
+** Stream API 추가됨 (java.util.stream)
+** HashMap의 성능 개선
+* Security
+** Client-side TLS 1.2 default
+** JSSE 서버에서 SSL/TLS Server Name Indication(SNI) 확장 지원
+** AEAD 알고리즘 지원 (JEP 115)
+** SHA-224 지원
+** New java.security.cert.PKIXRevocationChecker class
+** Windows 에서 64bit PKCS11 지원
+* JavaFX - 생략
+* Tools
+** jjs command - Nashorn engine
+** java command - JavaFX 프로그램 기동 가능
+** jdeps command - 클래스 파일 분석 제공
+* 기타
+** Unicode 6.2.0 지원
+** New Calendar API, New Locale API
+** 커스텀 리소스번들을 확장으로 설치할 수 있다.
+** Rhino 엔진은 Nashorn 엔진으로 교체됨
+** Built-in Base64 라이브러리
+** Unsigned 연산 지원
+** JDBC-ODBC Bridge 제거됨
+** JDBC 4.2 도입
+** Java DB 10.10 포함
+** PermGen 이 제거됨
+=== https://www.oracle.com/java/technologies/javase/jdk7-relnotes.html[Java SE 7]
+* 언어 변화
+** switch 에 문자열 사용 가능
+** try-with-resource
+** diamond operator 지원 ( <> )
+** Varargs 사용한 메소드 선언 단순화
+** 정수 리터럴에 2진법 표기 지원
+** 수치 리터럴에 underscore ( _ ) 허용
+** 여러 타입의 exception 캐치 허용 및 타입 체크하여 rethrow 하는 것 개선
+* JVM 에서 dynamic 언어 지원 (invokedynamic) (JSR 292)
+* Compressed 64-bit pointer 지원
+* 동기화 유틸 (JSR 166)
+* New file I/O 라이브러리 (JSR 203) (java.nio.file, java.nio.file.attribute, java.nio.file.spi)
+* merge sort 대신 Timsort 사용
+* elliptic curve cryptography 를 라이브러리 레벨에서 지원
+* Java 2D 그래픽에 XRender 파이프라인 지원 - 모던 GPU 에 대응하여 개선된 그래픽 핸들링
+* 6u10에서는 지원하지 않던 새 그래픽 기능 Platform API
+* SCTP / Socket Direct Protocol - 새 네트워크 프로토콜을 위한 라이브러리 레벨의 개선된 지원
+* XML 및 Unicode 에 대한 Upstream 업데이트
+* Java deployment rule sets
+=== Java SE 6
+* windows 9x 지원 중단
+* Script 언어 지원 (JSR 223). built-in JavaScript Rhino 통합
+* core platform 및 Swing 의 획기적 성능 향상
+* JAX-WS (JSR 224)
+* JDBC 4.0 (JSR 221)
+* Java Compiler API (JSR 199)
+* JAXB version up to 2.0, StAX parser 통합
+* Plaggable annotation 지원 (JSR 269)
+* GUI 개선들. SwingWorker 통합, Swing double-buffering
+* JVM 개선들. 동기화, 컴파일러 성능 최적화, gc 알고리즘 개선, 프로그램 기동 성는 향상
+* Versioning 변화 : 마지막 0 제거. 1.6.0 -> 1.6, Java SE 6.0 -> Java SE 6
+=== Java SE 5
+* 언어 변경
+** Generic (JSR 14)
+** 메타 데이터 (Annotation) (JSR 175)
+** autoboxing/unboxing (JSR 201)
+** 열거형 (enum) (JSR201)
+** Varargs (가변 변수)
+** for-each 지원 (JSR 201)
+** 새로운 java memory 모델로 멀티스레드 Java 프로그램 실행의 시맨틱이 향상됨
+** static import 지원
+* 라이브러리 개선
+** RMI object에 대한 자동 stub 생성
+** Swing: skin 가능한 새로운 look and feel (synth 라고 불림)
+** 동시성 유틸 (java.util.concurrent)
+** data 파싱을 위한 scanner 클래스
+* 기타
+** versioning 변화 1.5.0 -> Java 2 Platform Standard Edition Version 5.0
+=== J2SE 1.4 (JSR 59)
+* 언어 변경
+** assert 키워드(JSR 41)
+* 라이브러리 개선
+** 정규식
+** Exception chain 은 원래의 low-level exception을 캡슐화할 수 있음
+** IPv6 지원
+** New IO (NIO) (JSR 51)
+** Logging API (JSR 47)
+** Image I/O API for reading/writing JPEG/PNG
+** XML parser / XSLT processro (JAXP) 통합 (JSR 5, JSR 63)
+** Security 및 암호화 extention 통합 (JCE, JSSE, JAAS)
+** Java Web Start (JSR 56)
+** Preferences API (java.util.prefs)
+=== J2SE 1.3
+* HotSpot JVM
+* RMI 가 CORBA 호환성 옵션을 지원하도록 수정됨
+* Java Naming and Directory Interface(JNDI)
+* Java Platform Debugger Architecture (JPDA)
+* JavaSound
+* 합성 프록시 클래스
+=== J2SE 1.2
+* strictfp 키워드 ( Java 17 에서 제거됨. 사용하지 말 것 )
+* Swing 그래픽 API 통합
+* Sun JVM에 JIT 컴파일러 지원
+* Java Plugin
+* CORBA 상호운용성을 위한 IDL 구현체인 Java IDL 지원
+* Collections 프레임 워크
+=== JDK 1.1
+* AWT 이벤트 모델의 광범위한 재정비
+* Inner class 지원
+* JavaBeans
+* JDBC
+* RMI 및 serialization
+* reflection - 런타임 수정이 불가하며, introspection 만 지원
+* 서드파티에서 MS Windows 용 JIT 컴파일러
+* 국제화 및 Unicode 지원
+
