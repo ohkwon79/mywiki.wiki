@@ -245,3 +245,50 @@ com-foo-bar.jar과 com-foo-app.jar의 모듈화도 유사하게 진행할 수 �
 ![Module graph, with implied reads](https://github.com/ohkwon79/mywiki/assets/85176864/524bbf74-0e52-4fc2-b7eb-df65eebbd9f9)
 
 물론 원본 JAR 파일의 type에 대해 수행할 작업을 알면 세 가지 모두를 단일 단계에서 모듈화할 수 있습니다. 그러나 org-baz-qux.jar이 완전히 다른 팀이나 조직에 의해 독립적으로 유지 관리되는 경우 다른 두 구성 요소보다 먼저 모듈화할 수 있으며 마찬가지로 com-foo-bar.jar는 foo-app.jar 보다 먼저 모듈화할 수 있습니다.
+
+## 3.3 자동 모듈(Automatic modules)
+상향식 마이그레이션은 단순하지만 항상 가능한 것은 아닙니다. org-baz-qux.jar의 관리자가 아직 적절한 모듈로 변환하지 않았거나 아예 변환하지 않을 수도 있지만 우리는 com-foo-app.jar 및 com-foo-bar.jar 컴포넌트를 모듈화해야 할 수도 있습니다.
+
+우리는 이미 com-foo-bar.jar의 코드가 org-baz-qux.jar의 type을 참조한다는 것을 알고 있습니다. com-foo-bar.jar을 명명된 모듈 com.foo.bar로 변환하지만 class path에 org-baz-qux.jar을 그대로 두면 해당 코드는 더 이상 작동하지 않습니다. org-baz-qux.jar은 이름 없는 모듈에서 계속 정의되지만 명명된 모듈인 com.foo.bar는 이름 없는 모듈에 대한 종속성을 선언할 수 없습니다.
+
+결국 com.foo.bar가 의존할 수 있도록 org-baz-qux.jar이 명명된 모듈로 나타나도록 어떻게든 배열해야 합니다. 우리는 org.baz.qux의 소스 코드를 fork하고 모듈화할 수 있지만 유지 관리자가 해당 변경 사항을 업스트림 저장소에 병합하지 않으려는 경우 필요한 만큼 fork를 유지해야 합니다.
+
+대신에 org-baz-qux.jar을 class path가 아닌 module path에 수정되지 않은 상태로 배치하여 _자동 모듈(automatic module)_로 취급할 수 있습니다. 이것은 이름이 org.baz.qux인 관찰 가능한 모듈을 다른 비자동 모듈(non-automatic module)이 일반적인 방식으로 의존할 수 있도록 정의하며, 모듈이름은 JAR file에서 파생됩니다.
+
+![Module graph, with org.baz.qux as an automatic module](https://github.com/ohkwon79/mywiki/assets/85176864/8322f52d-05af-4c87-b1d8-ba3fd63d1d15)
+
+자동 모듈은 모듈 선언이 없기 때문에 암시적으로 정의된 명명된 모듈입니다. 대조적으로 일반 명명된 모듈은 모듈 선언으로 명시적으로 정의됩니다. 앞으로는 이러한 모듈을 _명시적(explicit)_ 모듈이라고 합니다.
+
+자동 모듈이 의존할 수 있는 다른 모듈을 미리 알 수 있는 실질적인 방법은 없습니다. 따라서 모듈 그래프가 확인된 후 자동 모듈은 자동이든 명시적이든 다른 모든 명명된 모듈을 읽도록 만들어집니다.
+
+![Module graph, with org.baz.qux as an automatic module + read edges](https://github.com/ohkwon79/mywiki/assets/85176864/1ef13afe-b4c3-40de-8a0f-3a07ccb08078)
+
+(이러한 새로운 가시성 에지는 모듈 그래프에서 cycle을 생성하므로 추론하기가 다소 어려워지지만 일반적으로 보다 유연한 마이그레이션을 가능하게 하는 일시적인 결과로 이를 허용할 수 있습니다.)
+
+유사하게, 자동 모듈의 어떤 패키지가 다른 모듈이나 아직 class path에 있는 클래스에서 사용하도록 의도되었는지 알 수 있는 실질적인 방법이 없습니다. 따라서 자동 모듈의 모든 패키지는 실제로 내부용으로만 사용되는 경우에도 내보낸 것으로 간주됩니다.
+
+![Module graph, with org.baz.qux exporting all packages](https://github.com/ohkwon79/mywiki/assets/85176864/d3f09f30-31d5-445c-8ffd-5b55b56ea640)
+
+마지막으로 자동 모듈에서 내보낸 패키지 중 하나의 signature에 다른 자동 모듈에서 정의된 type을 참조하는 type이 포함되어 있는지 여부를 알 수 있는 실질적인 방법이 없습니다. 예를 들어 com.foo.app을 먼저 모듈화하고 com.foo.bar와 org.baz.qux를 모두 자동 모듈로 취급하면 다음과 같은 그래프가 표시됩니다.
+
+![Module graph, with com.foo.bar + org.baz.qux as automatic modules](https://github.com/ohkwon79/mywiki/assets/85176864/abf44276-ecde-42f0-868a-e2fa5e50a4a5)
+
+com.foo.bar의 public type이 org.baz.qux에 정의된 리턴 type의 public 메소드를 선언하는지 여부를 해당 JAR 파일 모두에서 모든 클래스 파일을 읽지 않고는 알 수 없습니다. 따라서 자동 모듈은 다른 모든 자동 모듈에 암시적 가시성을 부여합니다.
+
+![Module graph, with com.foo.bar granting implied readability to org.baz.qux](https://github.com/ohkwon79/mywiki/assets/85176864/6e4d4283-27e9-474d-822e-6db51842e23e)
+
+이제 com.foo.app의 코드는 org.baz.qux의 유형에 액세스할 수 있지만 실제로는 그렇지 않다는 것을 알고 있습니다.
+
+자동 모듈은 class path의 혼돈과 명시적 모듈 규율 사이의 중간 지점을 제공합니다. JAR 파일로 구성된 기존 애플리케이션을 위에 표시된 것처럼 하향식 또는 하향식과 상향식 접근 방식을 조합하여 모듈로 마이그레이션할 수 있습니다. 일반적으로 class path에 있는 임의의 JAR 파일 구성 요소 집합으로 시작하고 [jdeps](http:/##TBD)와 같은 도구를 사용하여 상호 종속성을 분석하고, 소스 코드를 제어하는 ​​구성 요소를 명시적 모듈로 변환하고 이를 다음과 as-is 상태로 남아있는 나머지 JAR 파일과 함께 module path에 배치할 수 있습니다. 소스 코드가 제어되지 않는 구성 요소의 JAR 파일도 명시적 모듈로 변환될 때까지 자동 모듈로 취급됩니다.
+
+## 3.4 [Bridges to the class path](https://openjdk.org/projects/jigsaw/spec/sotms/#bridges-to-the-class-path)
+많은 기존 JAR 파일을 자동 모듈로 사용할 수 있지만 일부는 사용할 수 없습니다. class path에 있는 두 개 이상의 JAR 파일이 동일한 패키지 안의 type을 포함하는 경우 모듈 시스템은 여전히 ​​모든 명명된 모듈이 지정된 패키지를 정의하는 최대 하나의 명명된 모듈을 읽도록 보장하기 때문에 그 중 최대 하나만 자동 모듈로 사용할 수 있습니다. 동일한 이름의 패키지를 정의하는 명명된 모듈은 서로 간섭하지 않습니다. 이러한 상황에서는 JAR 파일 중 하나만 실제로 필요한 경우가 종종 있습니다. 다른 항목이 중복되거나 거의 중복되어 실수로 class path에 배치된 경우 하나는 자동 모듈로 사용할 수 있고 나머지는 버릴 수 있습니다. 그러나 class path의 여러 JAR 파일이 의도적으로 동일한 패키지 안의 type을 포함하는 경우 class path에 남아 있어야 합니다.
+
+일부 JAR 파일을 자동 모듈로 사용할 수 없는 경우에도 마이그레이션을 가능하게 하기 위해 자동 모듈이 명시적 모듈의 코드와 여전히 class path에 있는 코드 사이의 브리지 역할을 할 수 있도록 합니다. 이름 없는 모듈을 읽으려면. 예를 들어 애플리케이션의 원래 class path에 JAR 파일 org-baz-fiz.jar 및 org-baz-fuz.jar도 포함된 경우의 그래프는 다음과 같습니다.
+
+![Module graph, with other org.baz components left on class path](https://github.com/ohkwon79/mywiki/assets/85176864/7095eaf8-54bf-43d1-afaa-0cafe9d6e443)
+
+이름 없는 모듈은 앞에서 언급한 대로 모든 패키지를 내보내므로 자동 모듈의 코드는 class path에서 로드된 모든 public type에 액세스할 수 있습니다.
+
+명시적 모듈은 이름 없는 모듈에 대한 종속성을 선언할 수 없기 때문에 class path의 type을 사용하는 자동 모듈은 해당 type을 의존하는 명시적 모듈에 노출해서는 안 됩니다. 예를 들어 명시적 모듈 com.foo.app의 코드가 com.foo.bar의 public type을 참조하고 해당 type의 signature가 아직 class path에 있는 JAR 파일 중 하나의 type을 참조하는 경우 com.foo.app에 있는 코드는 해당 유형에 액세스할 수 없습니다. 명시적 모듈 com.foo.app은 이름이 없는 모듈에 의존할 수 없기 때문입니다. class path의 관련 JAR 파일이 자동 모듈로 취급되거나 명시적 모듈로 변환될 때까지, com.foo.app를 일시적으로 자동 모듈로 처리하여 해당 코드가 class path의 유형에 액세스할 수 있도록 하여 해결할 수 있습니다.
+
