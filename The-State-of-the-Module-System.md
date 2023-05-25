@@ -337,3 +337,121 @@ module com.mysql.jdbc {
 
 마이그레이션을 위해 자동 모듈을 정의하는 JAR 파일에 META-INF/services 리소스 항목이 포함되어 있으면 이러한 각 항목은 해당 모듈의 가상 선언에 있는 해당 제공 절인 것처럼 처리됩니다. 자동 모듈은 사용 가능한 모든 서비스를 사용하는 것으로 간주됩니다.
 
+# 5 ADVANCED TOPICS
+이 문서의 나머지 부분에서는 중요하지만 대부분의 개발자에게 관심이 없을 수 있는 고급 주제를 다룹니다.
+
+## 5.1 Reflection
+런타임에 리플렉션을 통해 모듈 그래프를 사용할 수 있도록 하기 위해 java.lang.reflect 패키지에 Module 클래스를 정의하고 새 패키지 java.lang.module에 일부 관련 type을 정의합니다. Module 클래스의 인스턴스는 run time에 단일 모듈을 나타냅니다. 모든 type은 모듈에 있으므로 모든 Class 객체에는 새로운 Class::getModule 메서드가 반환하는 연결된 Module 객체가 있습니다.
+
+Module 개체에 대한 필수 작업은 다음과 같습니다.
+```java
+package java.lang.reflect;
+
+public final class Module {
+    public String getName();
+    public ModuleDescriptor getDescriptor();
+    public ClassLoader getClassLoader();
+    public boolean canRead(Module target);
+    public boolean isExported(String packageName);
+}
+```
+여기서 ModuleDescriptor는 java.lang.module 패키지의 클래스이며 인스턴스는 모듈 설명자를 나타냅니다. getClassLoader 메서드는 모듈의 클래스 로더를 반환합니다. canRead 메소드는 모듈이 대상 모듈을 읽을 수 있는지 여부를 알려줍니다. isExported 메소드는 모듈이 주어진 패키지를 내보내는지 여부를 알려줍니다.
+
+java.lang.reflect 패키지는 플랫폼의 유일한 리플렉션 기능이 아닙니다. 어노테이션 프로세서 및 문서화 도구를 지원하기 위해 compile time javax.lang.model 패키지에 유사한 항목이 추가됩니다.
+
+## 5.2 Reflective readability
+프레임워크는 리플렉션을 사용하여 run time에 다른 클래스를 로드, 검사 및 인스턴스화하는 기능입니다. Java SE 플랫폼 자체에 있는 프레임워크의 예는 서비스 로더, 리소스 번들, 동적 프록시 및 직렬화이며 물론 데이터베이스 지속성, 종속성 주입 및 테스트와 같은 다양한 목적을 위한 많은 인기 있는 외부 프레임워크 라이브러리가 있습니다.
+
+run time에 발견된 클래스가 주어지면 프레임워크는 클래스를 인스턴스화하기 위해 해당 생성자 중 하나에 액세스할 수 있어야 합니다. 그러나 현재 상태로는 일반적으로 그렇지 않습니다.
+
+예를 들어 플랫폼의  [streaming XML parser](http://docs.oracle.com/javase/8/docs/api/javax/xml/stream/package-summary.html)는 정의된 경우 ServiceLoader 클래스를 통해 검색할 수 있는 공급자보다 우선하여 시스템 속성 javax.xml.stream.XMLInputFactory로 명명된 [XMLInputFactory](http://docs.oracle.com/javase/8/docs/api/javax/xml/stream/XMLInputFactory.html) 서비스의 구현을 [로드하고 인스턴스화합니다](http://docs.oracle.com/javase/8/docs/api/javax/xml/stream/XMLInputFactory.html#newFactory--). 예외 처리 및 보안 검사를 무시하면 대략 다음과 같이 코드가 읽힙니다.
+```java
+String providerName
+    = System.getProperty("javax.xml.stream.XMLInputFactory");
+if (providerName != null) {
+    Class providerClass = Class.forName(providerName, false,
+                                        Thread.getContextClassLoader());
+    Object ob = providerClass.newInstance();
+    return (XMLInputFactory)ob;
+}
+// Otherwise use ServiceLoader
+...
+```
+modular 설정에서 Class::forName 호출은 공급자 클래스를 포함하는 패키지가 컨텍스트 클래스 로더에 알려진 한 계속 작동합니다. 그러나 reflective newInstance 메서드를 통한 공급자 클래스의 생성자 호출은 작동하지 않습니다. 공급자는 class path에서 로드될 수 있으며, 이 경우 이름 없는 모듈에 있거나 일부 명명된 모듈에 있을 수 있지만 두 경우 모두 프레임워크 자체는 java.xml 모듈에 있습니다. 해당 모듈은 기본 모듈에만 의존하므로 기본 모듈을 읽으므로 다른 모듈의 공급자 클래스는 프레임워크에 액세스할 수 없습니다.
+
+공급자 클래스를 프레임워크에 액세스할 수 있게 하려면 공급자의 모듈을 프레임워크의 모듈에서 읽을 수 있도록 만들어야 합니다. 우리는 모든 프레임워크가 [이 문서의 이전 버전](http://openjdk.java.net/projects/jigsaw/spec/sotms/2015-09-08#increasing-readability)에서와 같이 run time 시 모듈 그래프에 필요한 가시성 에지를 명시적으로 추가하도록 명령할 수 있지만 경험상 이러한 접근 방식은 번거롭고 마이그레이션에 장애가 되는 것으로 나타났습니다.
+
+따라서 우리는 대신 어떤 type을 reflection하는 모든 코드가 해당 type을 정의하는 모듈을 읽을 수 있는 모듈에 있다고 가정하기 위해 리플렉션 API를 수정합니다. 이렇게 하면 위의 예제 및 이와 유사한 다른 코드가 변경 없이 작동할 수 있습니다. 이 접근 방식은 강력한 캡슐화를 약화시키지 않습니다. 컴파일된 코드에서든 리플렉션을 통해든 정의 모듈 외부에서 액세스하려면 public type이 여전히 exported 패키지에 있어야 합니다.
+
+## 5.3 Class loaders
+모든 type은 모듈에 있고 run time에 모든 모듈에는 클래스 로더가 있지만 클래스 로더는 하나의 모듈만 로드합니까? 실제로 모듈 시스템은 모듈과 클래스 로더 간의 관계에 거의 제한을 두지 않습니다. 클래스 로더는 모듈이 서로 간섭하지 않고 특정 모듈의 모든 type이 단 하나의 로더에 의해 로드되는 한 하나의 모듈 또는 여러 모듈에서 type을 로드할 수 있습니다.
+
+이러한 유연성은 플랫폼의 기존 내장 클래스 로더 계층 구조를 유지할 수 있기 때문에 호환성에 매우 중요합니다. 부트스트랩 및 확장 클래스 로더는 여전히 존재하며 플랫폼 모듈에서 type을 로드하는 데 사용됩니다. 애플리케이션 클래스 로더도 여전히 존재하며 모듈 경로에서 발견된 아티팩트에서 type을 로드하는 데 사용됩니다.
+
+이러한 유연성은 위임 패턴을 반드시 변경하지 않고도 모듈의 로드 type으로 업그레이드할 수 있기 때문에 이미 정교한 계층 구조 또는 사용자 정의 클래스 로더의 그래프를 구성하는 기존 애플리케이션을 모듈화하는 것을 더 쉽게 만듭니다.
+
+## 5.4 Unnamed modules
+우리는 이전에 type이 명명된 관찰 가능한 모듈에 정의되지 않은 경우 이름 없는 모듈의 구성원으로 간주되는 것을 배웠습니다. 이름 없는 모듈과 연결된 클래스 로더는 무엇입니까?
+
+모든 클래스 로더에는 새로운 ClassLoader::getUnnamedModule 메서드에 의해 반환되는 고유한 이름 없는 모듈이 있습니다. 클래스 로더가 명명된 모듈에 정의되지 않은 type을 로드하면 해당 type은 해당 로더의 이름 없는 모듈에 있는 것으로 간주됩니다. 즉, 유형의 Class 개체의 getModule 메서드는 로더의 이름 없는 모듈을 반환합니다. 구어체로 "unnamed module"이라고 하는 모듈은 알려진 모듈에 의해 정의되지 않은 패키지에 있을 때 class path에서 type을 로드하는 응용 프로그램 클래스 로더의 이름 없는 모듈입니다.
+
+## 5.5 Layers
+모듈 시스템은 모듈과 클래스 로더 간의 관계를 지시하지 않지만 특정 type을 로드하려면 어떻게든 적절한 로더를 찾을 수 있어야 합니다. 따라서 런타임에 모듈 그래프의 인스턴스화는 그래프의 각 모듈을 해당 모듈에 정의된 type을 로드하는 고유한 클래스 로더에 매핑하는 레이어를 생성합니다. 부트 레이어는 앞에서 설명한 것처럼 관찰 가능한 모듈에 대해 애플리케이션의 초기 모듈을 확인하여 시작 시 JVM(Java Virtual Machine)에 의해 생성됩니다.
+
+대부분의 응용 프로그램과 확실히 모든 기존 응용 프로그램은 부팅 계층 이외의 계층을 사용하지 않습니다. 그러나 애플리케이션 서버, IDE 및 테스트 도구와 같은 플러그인 또는 컨테이너 아키텍처가 있는 정교한 애플리케이션에서는 여러 계층을 사용할 수 있습니다. 이러한 응용 프로그램은 지금까지 설명한 동적 클래스 로딩 및 reflective module-system API를 사용하여 하나 이상의 모듈로 구성된 호스팅된 응용 프로그램을 로드하고 실행할 수 있습니다. 그러나 다음과 같은 두 가지 추가적인 유연성이 종종 필요합니다.
+
+* 호스팅된 애플리케이션에는 이미 존재하는 다른 버전의 모듈이 필요할 수 있습니다. 예를 들어 Java EE 웹 애플리케이션은 run time 환경에 내장된 것과는 다른 버전의 JAX-WS 스택을 필요로 할 수 있습니다. 이 스택은 java.xml.ws 모듈에 있습니다.
+* 호스팅된 응용 프로그램에는 이미 검색된 공급자 이외의 서비스 공급자가 필요할 수 있습니다. 호스팅된 응용 프로그램은 자체 선호 공급자를 포함할 수도 있습니다. 예를 들어 웹 애플리케이션은 [Woodstox streaming XML parser](https://github.com/FasterXML/woodstox)의 선호하는 버전 사본을 포함할 수 있으며, 이 경우 ServiceLoader 클래스는 다른 공급자보다 우선적으로 해당 공급자를 반환해야 합니다.
+
+컨테이너 애플리케이션은 관찰 가능한 모듈의 다른 유니버스에 대해 해당 애플리케이션의 초기 모듈을 확인하여 기존 계층 위에 호스팅된 애플리케이션에 대한 새 계층을 생성할 수 있습니다. 이러한 유니버스에는 업그레이드 가능한 플랫폼 모듈의 대체 버전과 하위 계층에 이미 있는 기타 비플랫폼 모듈이 포함될 수 있습니다. 리졸버는 이러한 대체 모듈에 우선 순위를 부여합니다. 이러한 유니버스에는 하위 계층에서 이미 검색된 것과 다른 서비스 공급자가 포함될 수도 있습니다. ServiceLoader 클래스는 하위 계층에서 공급자를 반환하기 전에 이러한 공급자를 로드하고 반환합니다.
+
+레이어를 쌓을 수 있습니다. 부트 레이어 위에 새 레이어를 만든 다음 그 위에 또 다른 레이어를 만들 수 있습니다. 정상적인 해석 프로세스의 결과로 주어진 계층의 모듈은 해당 계층 또는 하위 계층의 모듈을 읽을 수 있습니다. 따라서 레이어의 모듈 그래프는 그 아래에 있는 모든 레이어의 모듈 그래프를 참조로 포함하는 것으로 간주할 수 있습니다.
+
+## 5.6 Qualified exports
+때때로 일부 type들은 한 셋의 모듈에서는 액세스할 수 있지만 나머지 다른 모듈들은 액세스할 수 없도록 배치되어야 합니다.
+
+예를 들어 표준 java.sql 및 java.xml 모듈의 JDK 구현에 있는 코드는 java.base 모듈에 있는 내부 sun.reflect 패키지에 정의된 유형을 사용합니다. 이 코드가 sun.reflect 패키지의 유형에 액세스하려면 java.base 모듈에서 다음과 같이 해당 패키지를 내보낼 수 있습니다.
+```java
+module java.base {
+    ...
+    exports sun.reflect;
+}
+```
+그러나 이렇게 하면 모든 모듈이 java.base를 읽을 수 있기 때문에 모든 모듈이 sun.reflect 패키지의 모든 type에 액세스할 수 있으며 해당 패키지의 일부 클래스는 권한이 있고 보안에 민감한 메서드를 정의하므로 바람직하지 않습니다.
+
+따라서 모듈 선언을 확장하여 패키지를 하나 이상의 구체적으로 명명된 모듈로 내보내고 다른 모듈로는 내보낼 수 없도록 합니다. java.base 모듈의 선언은 실제로 sun.reflect 패키지를 특정 JDK 모듈 세트로만 내보냅니다.
+```java
+module java.base {
+    ...
+    exports sun.reflect to
+        java.corba,
+        java.logging,
+        java.sql,
+        java.sql.rowset,
+        jdk.scripting.nashorn;
+}
+```
+이러한 한정된 내보내기는 패키지에서 내보내는 특정 모듈로 다른 유형의 에지(여기서는 금색)를 추가하여 모듈 그래프에서 시각화할 수 있습니다.
+
+![Module graph, with qualified exports](https://github.com/ohkwon79/mywiki/assets/85176864/15de7cfc-1b4e-4bb4-be76-1937622566a8)
+
+앞서 언급한 접근성 규칙은 다음과 같이 세분화됩니다. 두 가지 유형 S와 T가 서로 다른 모듈에 정의되어 있고 T가 public이면 S의 코드는 다음과 같은 경우 T에 액세스할 수 있습니다.
+
+1. S의 모듈은 T의 모듈을 읽고,
+1. T의 모듈은 S의 모듈로 직접 또는 모든 모듈로 T의 패키지를 내보냅니다.
+
+또한 패키지가 모든 모듈이 아닌 특정 모듈로 내보내졌는지 여부를 알려주는 메서드를 사용하여 reflective Module 클래스를 확장합니다.
+```java
+public final class Module {
+    ...
+    public boolean isExported(String packageName, Module target);
+}
+```
+한정된 내보내기는 의도하지 않은 모듈에서 내부 type에 액세스할 수 있도록 부주의하게 만들 수 있으므로 주의해서 사용해야 합니다. 예를 들어 공격자는 sun.reflect 패키지의 type에 액세스하기 위해 모듈 이름을 java.corba로 지정할 수 있습니다. 이를 방지하기 위해 우리는 빌드 시 관련 모듈 세트를 분석하고 각 모듈의 설명자에 의존하고 한정된 내보내기를 사용할 수 있는 모듈 콘텐츠의 해시(hash)를 기록할 수 있습니다. 확인하는 동안 다른 모듈의 한정된 내보내기에 이름이 지정된 모든 모듈에 대해 해당 콘텐츠의 해시가 두 번째 모듈의 해당 모듈 이름에 대해 기록된 해시와 일치하는지 확인합니다. 한정된 내보내기는 이를 선언하고 사용하는 모듈이 이러한 방식으로 함께 연결되어 있는 한 신뢰할 수 없는 환경에서 안전하게 사용할 수 있습니다.
+
+
+# 요약
+여기에 설명된 모듈 시스템에는 많은 측면이 있지만 대부분의 개발자는 정기적으로 그 중 일부만 사용하면 됩니다. 모듈 선언, modular JAR 파일, module path, 가시성(readability), 접근성(accessibility), 이름 없는 모듈(unnamed module), 자동 모듈(automatic module) 및 모듈식 서비스(modular service)의 기본 개념이 향후 대부분의 Java 개발자에게 상당히 친숙해질 것으로 기대합니다. 대조적으로 reflective readability, 레이어(layer) 및 한정 내보내기(qualified export)의 고급 기능은 상대적으로 소수에 의해 필요합니다.
+
+# ACKNOWLEDGEMENTS
+This document includes contributions from Alan Bateman, Alex Buckley, Mandy Chung, Jonathan Gibbons, Chris Hegarty, Karen Kinnear, and Paul Sandoz.
