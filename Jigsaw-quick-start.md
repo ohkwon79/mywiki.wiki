@@ -329,8 +329,10 @@ java --patch-module java.base=mypatches/java.base ...
 ```
 
 == More information
-[The State of the Module System](https://github.com/ohkwon79/mywiki/wiki/The-State-of-the-Module-System)
-[JEP 261: Module System](http://openjdk.java.net/jeps/261)
-[Project Jigsaw](http://openjdk.java.net/projects/jigsaw/)
-Feedback
+
+* [The State of the Module System](https://github.com/ohkwon79/mywiki/wiki/The-State-of-the-Module-System)
+* [JEP 261: Module System](http://openjdk.java.net/jeps/261)
+* [Project Jigsaw](http://openjdk.java.net/projects/jigsaw/)
+
+== Feedback
 Please send usage questions and experience reports to the [jigsaw-dev](http://mail.openjdk.java.net/mailman/listinfo/jigsaw-dev) list. Specific suggestions about the design of the module system should be sent to the JSR 376 Expert Group's [comments list](mailto:jpms-spec-comments@openjdk.java.net).
