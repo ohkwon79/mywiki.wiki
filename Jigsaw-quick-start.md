@@ -182,140 +182,154 @@ src/com.greetings/com/greetings/Main.java:2: error: package org.astro is not vis
 ```
 
 ## Services
-Services allow for loose coupling between service consumers modules and service providers modules.
-This example has a service consumer module and a service provider module:
+서비스는 서비스 소비자 모듈과 서비스 제공자 모듈 간의 느슨한 연결을 허용합니다.
 
-module com.socket exports an API for network sockets. The API is in package com.socket so this package is exported. The API is pluggable to allow for alternative implementations. The service type is class com.socket.spi.NetworkSocketProvider in the same module and thus package com.socket.spi is also exported.
-module org.fastsocket is a service provider module. It provides an implementation of com.socket.spi.NetworkSocketProvider. It does not export any packages.
-The following is the source code for module com.socket .
-    $ cat src/com.socket/module-info.java
-    module com.socket {
-        exports com.socket;
-        exports com.socket.spi;
-        uses com.socket.spi.NetworkSocketProvider;
+이 예제에는 서비스 소비자 모듈과 서비스 공급자 모듈이 있습니다.
+
+* com.socket 모듈은 네트워크 소켓용 API를 내보냅니다. API는 com.socket 패키지에 있으므로 이 패키지를 내보냅니다. API는 대체 구현을 허용하도록 플러그형입니다. 서비스 유형은 동일한 모듈의 com.socket.spi.NetworkSocketProvider 클래스이므로
+* org.fastsocket 모듈은 서비스 공급자 모듈입니다. com.socket.spi.NetworkSocketProvider 구현을 제공합니다. 어떤 패키지도 내보내지 않습니다.
+
+다음은 com.socket 모듈의 소스 코드입니다.
+```
+$ cat src/com.socket/module-info.java
+module com.socket {
+    exports com.socket;
+    exports com.socket.spi;
+    uses com.socket.spi.NetworkSocketProvider;
+}
+
+$ cat src/com.socket/com/socket/NetworkSocket.java
+package com.socket;
+
+import java.io.Closeable;
+import java.util.Iterator;
+import java.util.ServiceLoader;
+
+import com.socket.spi.NetworkSocketProvider;
+
+public abstract class NetworkSocket implements Closeable {
+    protected NetworkSocket() { }
+
+    public static NetworkSocket open() {
+        ServiceLoader<NetworkSocketProvider> sl
+            = ServiceLoader.load(NetworkSocketProvider.class);
+        Iterator<NetworkSocketProvider> iter = sl.iterator();
+        if (!iter.hasNext())
+            throw new RuntimeException("No service providers found!");
+        NetworkSocketProvider provider = iter.next();
+        return provider.openNetworkSocket();
     }
+}
 
-    $ cat src/com.socket/com/socket/NetworkSocket.java
-    package com.socket;
 
-    import java.io.Closeable;
-    import java.util.Iterator;
-    import java.util.ServiceLoader;
+$ cat src/com.socket/com/socket/spi/NetworkSocketProvider.java
+package com.socket.spi;
 
-    import com.socket.spi.NetworkSocketProvider;
+import com.socket.NetworkSocket;
 
-    public abstract class NetworkSocket implements Closeable {
-        protected NetworkSocket() { }
+public abstract class NetworkSocketProvider {
+    protected NetworkSocketProvider() { }
 
-        public static NetworkSocket open() {
-            ServiceLoader<NetworkSocketProvider> sl
-                = ServiceLoader.load(NetworkSocketProvider.class);
-            Iterator<NetworkSocketProvider> iter = sl.iterator();
-            if (!iter.hasNext())
-                throw new RuntimeException("No service providers found!");
-            NetworkSocketProvider provider = iter.next();
-            return provider.openNetworkSocket();
-        }
+    public abstract NetworkSocket openNetworkSocket();
+}
+```
+다음은 org.fastsocket 모듈의 소스 코드입니다.
+```
+$ cat src/org.fastsocket/module-info.java
+module org.fastsocket {
+    requires com.socket;
+    provides com.socket.spi.NetworkSocketProvider
+        with org.fastsocket.FastNetworkSocketProvider;
+}
+
+$ cat src/org.fastsocket/org/fastsocket/FastNetworkSocketProvider.java
+package org.fastsocket;
+
+import com.socket.NetworkSocket;
+import com.socket.spi.NetworkSocketProvider;
+
+public class FastNetworkSocketProvider extends NetworkSocketProvider {
+    public FastNetworkSocketProvider() { }
+
+    @Override
+    public NetworkSocket openNetworkSocket() {
+        return new FastNetworkSocket();
     }
+}
 
+$ cat src/org.fastsocket/org/fastsocket/FastNetworkSocket.java
+package org.fastsocket;
 
-    $ cat src/com.socket/com/socket/spi/NetworkSocketProvider.java
-    package com.socket.spi;
+import com.socket.NetworkSocket;
 
-    import com.socket.NetworkSocket;
+class FastNetworkSocket extends NetworkSocket {
+    FastNetworkSocket() { }
+    public void close() { }
+}
+```
+단순화를 위해 두 모듈을 함께 컴파일합니다. 실제로는 서비스 소비자 모듈과 서비스 공급자 모듈은 거의 항상 별도로 컴파일됩니다.
+```
+$ mkdir mods
+$ javac -d mods --module-source-path src $(find src -name "*.java")
+```
+마지막으로 API를 사용하기 위해 com.greetings 모듈을 수정합니다.
+```
+$ cat src/com.greetings/module-info.java
+module com.greetings {
+    requires com.socket;
+}
 
-    public abstract class NetworkSocketProvider {
-        protected NetworkSocketProvider() { }
+$ cat src/com.greetings/com/greetings/Main.java
+package com.greetings;
 
-        public abstract NetworkSocket openNetworkSocket();
+import com.socket.NetworkSocket;
+
+public class Main {
+    public static void main(String[] args) {
+        NetworkSocket s = NetworkSocket.open();
+        System.out.println(s.getClass());
     }
-The following is the source code for module org.fastsocket .
-    $ cat src/org.fastsocket/module-info.java
-    module org.fastsocket {
-        requires com.socket;
-        provides com.socket.spi.NetworkSocketProvider
-            with org.fastsocket.FastNetworkSocketProvider;
-    }
-
-    $ cat src/org.fastsocket/org/fastsocket/FastNetworkSocketProvider.java
-    package org.fastsocket;
-
-    import com.socket.NetworkSocket;
-    import com.socket.spi.NetworkSocketProvider;
-
-    public class FastNetworkSocketProvider extends NetworkSocketProvider {
-        public FastNetworkSocketProvider() { }
-
-        @Override
-        public NetworkSocket openNetworkSocket() {
-            return new FastNetworkSocket();
-        }
-    }
-
-    $ cat src/org.fastsocket/org/fastsocket/FastNetworkSocket.java
-    package org.fastsocket;
-
-    import com.socket.NetworkSocket;
-
-    class FastNetworkSocket extends NetworkSocket {
-        FastNetworkSocket() { }
-        public void close() { }
-    }
-For simplicity, we compile both modules together. In practice then the service consumer module and service provider modules will nearly always be compiled separately.
-    $ mkdir mods
-    $ javac -d mods --module-source-path src $(find src -name "*.java")
-Finally we modify our module com.greetings to use the API.
-
-    $ cat src/com.greetings/module-info.java
-    module com.greetings {
-        requires com.socket;
-    }
-
-    $ cat src/com.greetings/com/greetings/Main.java
-    package com.greetings;
-
-    import com.socket.NetworkSocket;
-
-    public class Main {
-        public static void main(String[] args) {
-            NetworkSocket s = NetworkSocket.open();
-            System.out.println(s.getClass());
-        }
-    }
+}
 
 
-    $ javac -d mods/com.greetings/ -p mods $(find src/com.greetings/ -name "*.java")
-Finally we run it:
-    $ java -p mods -m com.greetings/com.greetings.Main
-    class org.fastsocket.FastNetworkSocket
-The output confirms that the service provider has been located and that it was used as the factory for the NetworkSocket.
+$ javac -d mods/com.greetings/ -p mods $(find src/com.greetings/ -name "*.java")
+```
+마지막으로 다음과 같이 실행합니다.
+```
+$ java -p mods -m com.greetings/com.greetings.Main
+class org.fastsocket.FastNetworkSocket
+```
+출력은 서비스 공급자를 찾았고 NetworkSocket의 팩토리로 사용되었음을 확인합니다.
 
 ## The linker
-jlink is the linker tool and can be used to link a set of modules, along with their transitive dependences, to create a custom modular run-time image (see [JEP 220](http://openjdk.java.net/jeps/220)).
-The tool currently requires that modules on the module path be packaged in modular JAR or JMOD format. The JDK build packages the standard and JDK-specific modules in JMOD format.
+jlink는 링커 도구이며 전이 의존성(transitive dependencies)과 함께 일련의 모듈을 연결하여 맞춤형 modular 런타임 이미지([JEP 220](http://openjdk.java.net/jeps/220) 참조)를 생성하는 데 사용할 수 있습니다.  
+이 도구는 현재 모듈 경로의 모듈이 modular JAR 또는 JMOD 형식으로 패키징되어야 합니다. JDK 빌드는 표준 및 JDK 특정 모듈을 JMOD 형식으로 패키징합니다.
 
-The following example creates a run-time image that contains the module com.greetings and its transitive dependences:
+다음 예제에서는 com.greetings 모듈과 해당 전이 종속성을 포함하는 런타임 이미지를 만듭니다.
+```
+jlink --module-path $JAVA_HOME/jmods:mlib --add-modules com.greetings --output greetingsapp
+```
+--module-path에 대한 값은 패키지된 모듈을 포함하는 디렉토리의 PATH입니다. Microsoft Windows 에서는 경로 구분 기호 ':'를 ';'로 바꿉니다.
+$JAVA_HOME/jmods는 java.base.jmod 및 기타 표준 및 JDK 모듈을 포함하는 디렉토리입니다.
 
-    jlink --module-path $JAVA_HOME/jmods:mlib --add-modules com.greetings --output greetingsapp
-The value to --module-path is a PATH of directories containing the packaged modules. Replace the path separator ':' with ';' on Microsoft Windows.
-$JAVA_HOME/jmods is the directory containing java.base.jmod and the other standard and JDK modules.
+module path 상의 mlib 디렉토리에는 모듈 com.greetings에 대한 아티팩트가 포함되어 있습니다.
 
-The directory mlib on the module path contains the artifact for module com.greetings.
-
-The jlink tool supports many advanced options to customize the generated image, see jlink --help for more options.
+jlink 도구는 생성된 이미지를 사용자 정의하는 많은 고급 옵션을 지원합니다. 자세한 옵션은 jlink --help를 참조하십시오.
 
 ## --patch-module
-Developers that checkout java.util.concurrent classes from Doug Lea's CVS will be used to compiling the source files and deploying those classes with -Xbootclasspath/p.
+Developers that checkout java.util.concurrent classes from Doug Lea's CVS will be used to compiling the source files and deploying those classes with -Xbootclasspath/p.  
 -Xbootclasspath/p has been removed, its module replacement is the option --patch-module to override classes in a module. It can also be used to augment the contents of module. The --patch-module option is also supported by javac to compile code "as if" part of the module.
 
 Here's an example that compiles a new version of java.util.concurrent.ConcurrentHashMap and uses it at run-time:
+```
+javac --patch-module java.base=src -d mypatches/java.base \
+    src/java.base/java/util/concurrent/ConcurrentHashMap.java
 
-    javac --patch-module java.base=src -d mypatches/java.base \
-        src/java.base/java/util/concurrent/ConcurrentHashMap.java
+java --patch-module java.base=mypatches/java.base ...
+```
 
-    java --patch-module java.base=mypatches/java.base ...
-More information
-[The State of the Module System](https://openjdk.org/projects/jigsaw/spec/sotms/)
+== More information
+[The State of the Module System](https://github.com/ohkwon79/mywiki/wiki/The-State-of-the-Module-System)
 [JEP 261: Module System](http://openjdk.java.net/jeps/261)
 [Project Jigsaw](http://openjdk.java.net/projects/jigsaw/)
 Feedback
