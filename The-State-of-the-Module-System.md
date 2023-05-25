@@ -281,7 +281,7 @@ com.foo.bar의 public type이 org.baz.qux에 정의된 리턴 type의 public 메
 
 자동 모듈은 class path의 혼돈과 명시적 모듈 규율 사이의 중간 지점을 제공합니다. JAR 파일로 구성된 기존 애플리케이션을 위에 표시된 것처럼 하향식 또는 하향식과 상향식 접근 방식을 조합하여 모듈로 마이그레이션할 수 있습니다. 일반적으로 class path에 있는 임의의 JAR 파일 구성 요소 집합으로 시작하고 [jdeps](http:/##TBD)와 같은 도구를 사용하여 상호 종속성을 분석하고, 소스 코드를 제어하는 ​​구성 요소를 명시적 모듈로 변환하고 이를 다음과 as-is 상태로 남아있는 나머지 JAR 파일과 함께 module path에 배치할 수 있습니다. 소스 코드가 제어되지 않는 구성 요소의 JAR 파일도 명시적 모듈로 변환될 때까지 자동 모듈로 취급됩니다.
 
-## 3.4 [Bridges to the class path](https://openjdk.org/projects/jigsaw/spec/sotms/#bridges-to-the-class-path)
+## 3.4 Bridges to the class path
 많은 기존 JAR 파일을 자동 모듈로 사용할 수 있지만 일부는 사용할 수 없습니다. class path에 있는 두 개 이상의 JAR 파일이 동일한 패키지 안의 type을 포함하는 경우 모듈 시스템은 여전히 ​​모든 명명된 모듈이 지정된 패키지를 정의하는 최대 하나의 명명된 모듈을 읽도록 보장하기 때문에 그 중 최대 하나만 자동 모듈로 사용할 수 있습니다. 동일한 이름의 패키지를 정의하는 명명된 모듈은 서로 간섭하지 않습니다. 이러한 상황에서는 JAR 파일 중 하나만 실제로 필요한 경우가 종종 있습니다. 다른 항목이 중복되거나 거의 중복되어 실수로 class path에 배치된 경우 하나는 자동 모듈로 사용할 수 있고 나머지는 버릴 수 있습니다. 그러나 class path의 여러 JAR 파일이 의도적으로 동일한 패키지 안의 type을 포함하는 경우 class path에 남아 있어야 합니다.
 
 일부 JAR 파일을 자동 모듈로 사용할 수 없는 경우에도 마이그레이션을 가능하게 하기 위해 자동 모듈이 명시적 모듈의 코드와 여전히 class path에 있는 코드 사이의 브리지 역할을 할 수 있도록 합니다. 이름 없는 모듈을 읽으려면. 예를 들어 애플리케이션의 원래 class path에 JAR 파일 org-baz-fiz.jar 및 org-baz-fuz.jar도 포함된 경우의 그래프는 다음과 같습니다.
@@ -291,4 +291,49 @@ com.foo.bar의 public type이 org.baz.qux에 정의된 리턴 type의 public 메
 이름 없는 모듈은 앞에서 언급한 대로 모든 패키지를 내보내므로 자동 모듈의 코드는 class path에서 로드된 모든 public type에 액세스할 수 있습니다.
 
 명시적 모듈은 이름 없는 모듈에 대한 종속성을 선언할 수 없기 때문에 class path의 type을 사용하는 자동 모듈은 해당 type을 의존하는 명시적 모듈에 노출해서는 안 됩니다. 예를 들어 명시적 모듈 com.foo.app의 코드가 com.foo.bar의 public type을 참조하고 해당 type의 signature가 아직 class path에 있는 JAR 파일 중 하나의 type을 참조하는 경우 com.foo.app에 있는 코드는 해당 유형에 액세스할 수 없습니다. 명시적 모듈 com.foo.app은 이름이 없는 모듈에 의존할 수 없기 때문입니다. class path의 관련 JAR 파일이 자동 모듈로 취급되거나 명시적 모듈로 변환될 때까지, com.foo.app를 일시적으로 자동 모듈로 처리하여 해당 코드가 class path의 유형에 액세스할 수 있도록 하여 해결할 수 있습니다.
+
+# 4 서비스(SERVICES)
+서비스 인터페이스와 서비스 공급자를 통한 프로그램 구성 요소의 느슨한 결합은 대규모 소프트웨어 시스템을 구축하는 강력한 도구입니다. Java는 run time에 class path를 검색하여 서비스 공급자를 찾는 [java.util.ServiceLoader](http://docs.oracle.com/javase/8/docs/api/java/util/ServiceLoader.html) 클래스를 통해 오랫동안 서비스를 지원해 왔습니다. 모듈에 정의된 서비스 공급자의 경우 관찰 가능한 모듈 세트 사이에서 해당 모듈을 찾고, 해당 종속성을 해결하고, 해당 서비스를 사용하는 코드에서 공급자를 사용할 수 있도록 하는 방법을 고려해야 합니다.
+
+예를 들어, 우리의 com.foo.app 모듈이 MySQL 데이터베이스를 사용하고 MySQL JDBC 드라이버가 다음과 같은 선언이 있는 관찰 가능한 모듈에 제공된다고 가정합니다.
+```java
+module com.mysql.jdbc {
+    requires java.sql;
+    requires org.slf4j;
+    exports com.mysql.jdbc;
+}
+```
+여기서 org.slf4j는 드라이버에서 사용하는 로깅 라이브러리이고 com.mysql.jdbc는 java.sql.Driver 서비스 인터페이스의 구현을 포함하는 패키지입니다. (실제로 드라이버 패키지를 내보낼 필요는 없지만 여기에서는 명확성을 위해 그렇게 합니다.)
+
+java.sql 모듈이 이 드라이버를 사용하려면 ServiceLoader 클래스가 리플렉션을 통해 드라이버 클래스를 인스턴스화할 수 있어야 합니다. 이를 위해서는 모듈 시스템이 드라이버 모듈을 모듈 그래프에 추가하고 종속성을 해결해야 합니다.
+
+![Module graph, with JDBC module](https://github.com/ohkwon79/mywiki/assets/85176864/b8e0ee61-f2d2-4e1c-bf20-14179536f33c)
+
+이를 달성하기 위해 모듈 시스템은 이전에 확인된 모듈의 서비스 사용을 식별한 다음 관찰 가능한 모듈 집합 내에서 공급자를 찾아 해결할 수 있어야 합니다.
+
+모듈 시스템은 ServiceLoader::load 메서드 호출에 대한 모듈 아티팩트의 클래스 파일을 스캔하여 서비스 사용을 식별할 수 있지만 이는 느리고 신뢰할 수 없습니다. 모듈이 특정 서비스를 사용한다는 것은 해당 모듈 정의의 근본적인 측면이므로 효율성과 명확성을 위해 모듈 선언에서 다음과 같이 use 절을 ​​사용합니다.
+```java
+module java.sql {
+    requires public java.logging;
+    requires public java.xml;
+    exports java.sql;
+    exports javax.sql;
+    exports javax.transaction.xa;
+    uses java.sql.Driver;
+}
+```
+모듈 시스템은 오늘날 ServiceLoader 클래스가 하는 것처럼 META-INF/서비스 리소스 항목에 대한 모듈 아티팩트를 스캔하여 서비스 공급자를 식별할 수 있습니다. 모듈이 특정 서비스의 구현을 제공하는 것도 마찬가지로 기본적이므로 모듈 선언에서 provides 절을 사용하여 다음과 같이 표현합니다.
+```java
+module com.mysql.jdbc {
+    requires java.sql;
+    requires org.slf4j;
+    exports com.mysql.jdbc;
+    provides java.sql.Driver with com.mysql.jdbc.Driver;
+}
+```
+이제 이러한 모듈의 선언을 읽는 것만으로 그 중 하나가 다른 하나에서 제공하는 서비스를 사용한다는 것을 매우 쉽게 알 수 있습니다.
+
+모듈 선언에서 서비스 제공 및 서비스 사용 관계를 선언하면 효율성과 명확성 향상 이상의 이점이 있습니다. 두 종류의 서비스 선언은 서비스 제공자와 서비스 사용자 모두가 서비스 인터페이스(예: java.sql.Driver)에 액세스할 수 있도록 compile time에 해석될 수 있습니다. 서비스 제공자 선언은 제공자(예: com.mysql.jdbc.Driver)가 선언된 서비스 인터페이스를 실제로 구현하도록 추가로 해석될 수 있습니다. 마지막으로 서비스 사용 선언은 관찰 가능한 공급자가 run time 전에 적절하게 컴파일되고 링크되도록 하기 위해 사전 컴파일 및 링크 도구로 해석될 수 있습니다.
+
+마이그레이션을 위해 자동 모듈을 정의하는 JAR 파일에 META-INF/services 리소스 항목이 포함되어 있으면 이러한 각 항목은 해당 모듈의 가상 선언에 있는 해당 제공 절인 것처럼 처리됩니다. 자동 모듈은 사용 가능한 모든 서비스를 사용하는 것으로 간주됩니다.
 
