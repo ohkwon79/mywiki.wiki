@@ -6,7 +6,7 @@
 예제의 파일 경로는 슬래시를 사용하고 경로 구분 기호는 콜론입니다. Microsoft Windows의 개발자는 경로 구분 기호로 백슬래시와 세미콜론이 있는 파일 경로를 사용해야 합니다.
 
 * [Greetings](#greetings)
-* [Greetings world](https://openjdk.org/projects/jigsaw/quick-start#greetingsworld)
+* [Greetings world](#greetingsworld)
 * [Multi-module compilation](https://openjdk.org/projects/jigsaw/quick-start#multimodulecompile)
 * [Packaging](https://openjdk.org/projects/jigsaw/quick-start#packaging)
 * [Missing requires or missing exports](https://openjdk.org/projects/jigsaw/quick-start#missing)
@@ -15,15 +15,14 @@
 * [--patch-module](https://openjdk.org/projects/jigsaw/quick-start#xoverride)
 
 ## Greetings
-This first example is a module named com.greetings that simply prints "Greetings!". The module consists of two source files: the module declaration (module-info.java) and the main class.
+첫 번째 예제는 단순히 "Greetings!"를 출력하는 com.greetings라는 모듈입니다. 모듈은 모듈 선언(module-info.java)과 기본 클래스의 두 가지 소스 파일로 구성됩니다.
 
-By convention, the source code for the module is in a directory that is the name of the module.
+규칙에 따라 모듈의 소스 코드는 모듈 이름인 디렉터리에 있습니다.
 
 > src/com.greetings/com/greetings/Main.java  
 > src/com.greetings/module-info.java
 
 ```
-
 $ cat src/com.greetings/module-info.java
 module com.greetings { }
 
@@ -35,7 +34,7 @@ public class Main {
     }
 }
 ```
-The source code is compiled to the directory mods/com.greetings with the following commands:
+소스 코드는 다음 명령을 사용하여 mods/com.greetings 디렉토리로 컴파일됩니다.
 
 ```
 $ mkdir -p mods/com.greetings
@@ -43,127 +42,146 @@ $ mkdir -p mods/com.greetings
 $ javac -d mods/com.greetings \
     src/com.greetings/module-info.java \
     src/com.greetings/com/greetings/Main.java
-
 ```
 
-Now we run the example with the following command:
-
+이제 다음 명령을 사용하여 예제를 실행합니다.
 ```
 $ java --module-path mods -m com.greetings/com.greetings.Main
 ```
---module-path is the module path, its value is one or more directories that contain modules. The -m option specifies the main module, the value after the slash is the class name of the main class in the module.
+--module-path는 모듈 경로이며 해당 값은 모듈을 포함하는 하나 이상의 디렉토리입니다. -m 옵션은 기본 모듈을 지정하며 슬래시 뒤의 값은 모듈에 있는 기본 클래스의 클래스 이름입니다.
 
 ## Greetings world
-This second example updates the module declaration to declare a dependency on module org.astro. Module org.astro exports the API package org.astro.
-    src/org.astro/module-info.java
-    src/org.astro/org/astro/World.java
-    src/com.greetings/com/greetings/Main.java
-    src/com.greetings/module-info.java
+이 두 번째 예는 모듈 선언을 업데이트하여 모듈 org.astro에 대한 종속성을 선언합니다. 모듈 org.astro는 API 패키지 org.astro를 내보냅니다.
+```
+src/org.astro/module-info.java
+src/org.astro/org/astro/World.java
+src/com.greetings/com/greetings/Main.java
+src/com.greetings/module-info.java
 
-    $ cat src/org.astro/module-info.java
-    module org.astro {
-        exports org.astro;
+$ cat src/org.astro/module-info.java
+module org.astro {
+    exports org.astro;
+}
+
+$ cat src/org.astro/org/astro/World.java
+package org.astro;
+public class World {
+    public static String name() {
+        return "world";
     }
+}
 
-    $ cat src/org.astro/org/astro/World.java
-    package org.astro;
-    public class World {
-        public static String name() {
-            return "world";
-        }
+$ cat src/com.greetings/module-info.java
+module com.greetings {
+    requires org.astro;
+}
+
+$ cat src/com.greetings/com/greetings/Main.java
+package com.greetings;
+import org.astro.World;
+public class Main {
+    public static void main(String[] args) {
+        System.out.format("Greetings %s!%n", World.name());
     }
+}
+```
+모듈은 한 번에 하나씩 컴파일됩니다. 모듈 com.greetings를 컴파일하기 위한 javac 명령은 모듈 경로를 지정하여 모듈 org.astro에 대한 참조와 내보낸 패키지의 유형을 확인할 수 있습니다.
+```
+$ mkdir -p mods/org.astro mods/com.greetings
 
-    $ cat src/com.greetings/module-info.java
-    module com.greetings {
-        requires org.astro;
-    }
+$ javac -d mods/org.astro \
+    src/org.astro/module-info.java src/org.astro/org/astro/World.java
 
-    $ cat src/com.greetings/com/greetings/Main.java
-    package com.greetings;
+$ javac --module-path mods -d mods/com.greetings \
+    src/com.greetings/module-info.java src/com.greetings/com/greetings/Main.java
+```
+예제는 첫 번째 예제와 정확히 같은 방식으로 실행됩니다.
+```
+$ java --module-path mods -m com.greetings/com.greetings.Main
+Greetings world!
+```
+
+## Multi-module compilation
+이전 예제에서 com.greetings 모듈과 org.astro 모듈은 별도로 컴파일되었습니다. 하나의 javac 명령으로 여러 모듈을 컴파일하는 것도 가능합니다.
+```
+$ mkdir mods
+
+$ javac -d mods --module-source-path src $(find src -name "*.java")
+
+$ find mods -type f
+mods/com.greetings/com/greetings/Main.class
+mods/com.greetings/module-info.class
+mods/org.astro/module-info.class
+mods/org.astro/org/astro/World.class
+```
+
+## Packaging
+지금까지의 예에서 컴파일된 모듈의 내용은 파일 시스템에 분산됩니다. 운송 및 배치 목적을 위해 일반적으로 모듈을 modular JAR로 패키징하는 것이 더 편리합니다. modular JAR은 최상위 디렉토리에 module-info.class가 있는 일반 JAR 파일입니다. 다음 예제는 mlib 디렉토리에 org.astro@1.0.jar 및 com.greetings.jar을 생성합니다.
+```
+$ mkdir mlib
+
+$ jar --create --file=mlib/org.astro@1.0.jar \
+    --module-version=1.0 -C mods/org.astro .
+
+$ jar --create --file=mlib/com.greetings.jar \
+    --main-class=com.greetings.Main -C mods/com.greetings .
+
+$ ls mlib
+com.greetings.jar   org.astro@1.0.jar
+```
+이 예에서 모듈 org.astro는 해당 버전이 1.0임을 나타내도록 패키징됩니다. 모듈 com.greetings는 기본 클래스가 com.greetings.Main임을 나타내도록 패키징되었습니다. 이제 메인 클래스를 지정할 필요 없이 com.greetings 모듈을 실행할 수 있습니다.
+```
+$ java -p mlib -m com.greetings
+Greetings world!
+```
+--module-path의 대안으로 -p를 사용하여 명령줄도 단축됩니다.
+jar 도구에는 많은 새 옵션(jar -help 참조)이 있으며 그 중 하나는 modular JAR로 패키징된 모듈에 대한 모듈 선언을 print하는 것입니다.
+```
+$ jar --describe-module --file=mlib/org.astro@1.0.jar
+org.astro@1.0 jar:file:///d/mlib/org.astro@1.0.jar/!module-info.class
+exports org.astro
+requires java.base mandated
+```
+
+## Missing requires or missing exports
+이제 com.greetings 모듈 선언에서 requires를 실수로 생략했을 때 이전 예제에서 어떤 일이 발생하는지 살펴보겠습니다.
+```
+$ cat src/com.greetings/module-info.java
+module com.greetings {
+    // requires org.astro;
+}
+
+$ javac --module-path mods -d mods/com.greetings \
+    src/com.greetings/module-info.java src/com.greetings/com/greetings/Main.java
+src/com.greetings/com/greetings/Main.java:2: error: package org.astro is not visible
     import org.astro.World;
-    public class Main {
-        public static void main(String[] args) {
-            System.out.format("Greetings %s!%n", World.name());
-        }
-    }
-The modules are compiled, one at a time. The javac command to compile module com.greetings specifies a module path so that the reference to module org.astro and the types in its exported packages can be resolved.
-    $ mkdir -p mods/org.astro mods/com.greetings
+              ^
+  (package org.astro is declared in module org.astro, but module com.greetings does not read it)
+1 error
+```
+이제 이 모듈 선언을 수정하지만 다른 실수를 도입합니다. 이번에는 org.astro 모듈 선언에서 exports를 생략합니다.
+```
+$ cat src/com.greetings/module-info.java
+module com.greetings {
+    requires org.astro;
+}
+$ cat src/org.astro/module-info.java
+module org.astro {
+    // exports org.astro;
+}
 
-    $ javac -d mods/org.astro \
-        src/org.astro/module-info.java src/org.astro/org/astro/World.java
-
-    $ javac --module-path mods -d mods/com.greetings \
-        src/com.greetings/module-info.java src/com.greetings/com/greetings/Main.java
-The example is run in exactly the same way as the first example:
-    $ java --module-path mods -m com.greetings/com.greetings.Main
-    Greetings world!
-Multi-module compilation
-In the previous example then module com.greetings and module org.astro were compiled separately. It is also possible to compile multiple modules with one javac command:
-    $ mkdir mods
-
-    $ javac -d mods --module-source-path src $(find src -name "*.java")
-
-    $ find mods -type f
-    mods/com.greetings/com/greetings/Main.class
-    mods/com.greetings/module-info.class
-    mods/org.astro/module-info.class
-    mods/org.astro/org/astro/World.class
-Packaging
-In the examples so far then the contents of the compiled modules are exploded on the file system. For transportation and deployment purposes then it is usually more convenient to package a module as a modular JAR. A modular JAR is a regular JAR file that has a module-info.class in its top-level directory. The following example creates org.astro@1.0.jar and com.greetings.jar in directory mlib.
-    $ mkdir mlib
-
-    $ jar --create --file=mlib/org.astro@1.0.jar \
-        --module-version=1.0 -C mods/org.astro .
-
-    $ jar --create --file=mlib/com.greetings.jar \
-        --main-class=com.greetings.Main -C mods/com.greetings .
-
-    $ ls mlib
-    com.greetings.jar   org.astro@1.0.jar
-In this example, then module org.astro is packaged to indicate that its version is 1.0. Module com.greetings has been packaged to indicate that its main class is com.greetings.Main. We can now execute module com.greetings without needing to specify its main class:
-    $ java -p mlib -m com.greetings
-    Greetings world!
-The command line is also shortened by using -p as an alternative to --module-path.
-The jar tool has many new options (see jar -help), one of which is to print the module declaration for a module packaged as a modular JAR.
-
-    $ jar --describe-module --file=mlib/org.astro@1.0.jar
-    org.astro@1.0 jar:file:///d/mlib/org.astro@1.0.jar/!module-info.class
-    exports org.astro
-    requires java.base mandated
-Missing requires or missing exports
-Now let's see what happens with the previous example when we mistakenly omit the requires from the com.greetings module declaration:
-    $ cat src/com.greetings/module-info.java
-    module com.greetings {
-        // requires org.astro;
-    }
-
-    $ javac --module-path mods -d mods/com.greetings \
-        src/com.greetings/module-info.java src/com.greetings/com/greetings/Main.java
-    src/com.greetings/com/greetings/Main.java:2: error: package org.astro is not visible
-        import org.astro.World;
+$ javac --module-path mods -d mods/com.greetings \
+    src/com.greetings/module-info.java src/com.greetings/com/greetings/Main.java
+$ javac --module-path mods -d mods/com.greetings \
+    src/com.greetings/module-info.java src/com.greetings/com/greetings/Main.java
+src/com.greetings/com/greetings/Main.java:2: error: package org.astro is not visible
+    import org.astro.World;
                   ^
-      (package org.astro is declared in module org.astro, but module com.greetings does not read it)
-    1 error
-We now fix this module declaration but introduce a different mistake, this time we omit the exports from the org.astro module declaration:
-    $ cat src/com.greetings/module-info.java
-    module com.greetings {
-        requires org.astro;
-    }
-    $ cat src/org.astro/module-info.java
-    module org.astro {
-        // exports org.astro;
-    }
+  (package org.astro is declared in module org.astro, which does not export it)
+1 error
+```
 
-    $ javac --module-path mods -d mods/com.greetings \
-        src/com.greetings/module-info.java src/com.greetings/com/greetings/Main.java
-    $ javac --module-path mods -d mods/com.greetings \
-       src/com.greetings/module-info.java src/com.greetings/com/greetings/Main.java
-    src/com.greetings/com/greetings/Main.java:2: error: package org.astro is not visible
-        import org.astro.World;
-                  ^
-      (package org.astro is declared in module org.astro, which does not export it)
-    1 error
-Services
+## Services
 Services allow for loose coupling between service consumers modules and service providers modules.
 This example has a service consumer module and a service provider module:
 
