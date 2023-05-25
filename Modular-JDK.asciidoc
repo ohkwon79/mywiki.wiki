@@ -67,9 +67,7 @@ https://openjdk.org/projects/jigsaw/spec/sotms/2015-09-08[The State of the Modul
 
 https://openjdk.org/projects/jigsaw/spec[JSR 376]에 의해 지정되고 https://openjdk.org/jeps/261[JEP 261]에 의해 구현된 모듈 시스템 자체는 2016년 3월에 JDK 9 빌드 111에 병합되었습니다.
 
-Project Jigsaw에 대한 작업은 2017년 7월에 https://mreinhold.org/blog/jigsaw-complete[완료]되었으며 2017년 9월 21일에 https://openjdk.org/projects/jdk9[JDK 9]의 일부로 일반 용도로 제공되었습니다.
-
-Work on Project Jigsaw https://github.com/ohkwon79/mywiki/wiki/jigsaw-complete[completed] in July 2017 and was delivered for general use as part of https://openjdk.org/projects/jdk9[JDK 9] on 21 September 2017.
+Project Jigsaw에 대한 작업은 2017년 7월에 https://github.com/ohkwon79/mywiki/wiki/jigsaw-complete[완료]되었으며 2017년 9월 21일에 https://openjdk.org/projects/jdk9[JDK 9]의 일부로 일반 용도로 제공되었습니다.
 
 Last update: 2017/9/22 20:25 UTC
 
