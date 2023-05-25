@@ -212,3 +212,36 @@ public 한정자는 java.sql 모듈에 의존하는 모든 모듈이 java.sql �
 com.foo.app 모듈은 이제 선언에는 해당 모듈이 언급되지 않더라도 java.logging 및 java.xml 모듈의 exported 패키지에 있는 모든 public 유형에 액세스하는 코드를 포함할 수 있습니다.
 
 일반적으로 한 모듈이 메서드 signature에 두 번째 모듈의 패키지를 참조하는 type을 포함하는 패키지를 내보내는 경우 첫 번째 모듈의 선언에는 두 번째 모듈에 대한 public 종속성이 필요합니다. 이렇게 하면 첫 번째 모듈에 의존하는 다른 모듈이 자동으로 두 번째 모듈을 읽을 수 있으므로 해당 모듈의 exported 패키지에 있는 모든 유형에 액세스할 수 있습니다.
+
+# 3 호환성 및 마이그레이션(COMPATIBILITY & MIGRATION)
+지금까지 모듈을 처음부터 정의하고 모듈 아티팩트로 패키징하고 플랫폼에 내장되어 있거나 아티팩트에 정의된 다른 모듈과 함께 사용하는 방법을 살펴보았습니다.
+
+물론 대부분의 Java 코드는 모듈 시스템이 도입되기 전에 작성되었으며 변경 없이 오늘날과 같이 계속 작동해야 합니다. 따라서 모듈 시스템은 플랫폼 자체가 모듈로 구성되어 있어도 class path에서 JAR 파일로 구성된 애플리케이션을 컴파일하고 실행할 수 있습니다. 또한 기존 애플리케이션을 유연하고 점진적인 방식으로 모듈 형식으로 마이그레이션할 수 있습니다.
+
+## 3.1 이름 없는 모듈(The unnamed module)
+어떤 알려진 모듈에도 정의 되지 않은 패키지의 type을 로드하도록 요청하면 모듈 시스템이 class path에서 로드를 시도합니다. 이것이 성공하면 type은 모든 type이 일부 모듈과 연관되도록 하기 위해 _이름 없는 모듈(the unnamed module)_로 알려진 특수 모듈의 구성원으로 간주됩니다. 이름 없는 모듈(the unnamed module)은 상위 수준에서 이름 없는 패키지([the unnamed package](http://docs.oracle.com/javase/specs/jls/se8/html/jls-7.html#jls-7.4.2))의 기존 개념과 유사합니다. 물론 다른 모든 모듈에는 이름이 있으므로 이후에는 이러한 모듈을 _명명된 모듈(named module)_이라고 합니다.
+
+이름 없는 모듈은 다른 모든 모듈을 읽습니다. 따라서 class path에서 로드된 모든 type의 코드는 기본적으로 이름이 지정된 모든 built-in 플랫폼 모듈을 포함하는 다른 모든 읽을 수 있는 모듈의 exported type에 액세스할 수 있습니다. 따라서 Java SE 8에서 컴파일 및 실행되는 기존 class path 애플리케이션은 deprecated 되지 않은 표준 Java SE API만 사용하는 한 Java SE 9에서 정확히 동일한 방식으로 컴파일 및 실행됩니다.
+
+이름 없는 모듈은 모든 패키지를 내보냅니다. 이것은 아래에서 볼 수 있듯이 유연한 마이그레이션을 가능하게 합니다. 그러나 명명된 모듈의 코드가 이름 없는 모듈의 형식에 액세스할 수 있음을 의미하지는 않습니다. 실제로 명명된 모듈은 이름 없는 모듈에 대한 종속성을 선언할 수도 없습니다. 명명된 모듈이 class path의 임의 콘텐츠에 의존하도록 허용하면 신뢰할 수 있는 구성이 불가능하기 때문에 이 제한은 의도적입니다.
+
+패키지가 명명된 모듈과 이름 없는 모듈 모두에서 정의된 경우 이름 없는 모듈의 패키지는 무시됩니다. 이는 class path의 혼돈에도 불구하고 안정적인 구성을 유지하여 모든 모듈이 여전히 주어진 패키지를 정의하는 최대 하나의 모듈을 읽도록 합니다. 위의 예에서 class path의 JAR 파일에 com/foo/bar/alpha/AlphaFactory.class라는 클래스 파일이 포함되어 있으면 com.foo.bar 모듈이 com.foo.bar.alpha 패키지를 내보내므로 해당 파일이 로드되지 않습니다.
+
+## 3.2 상향식 마이그레이션(Bottom-up migration)
+class path에서 로드된 type을 이름 없는 모듈의 구성원으로 취급하면 기존 애플리케이션의 구성 요소를 JAR 파일에서 모듈로 증분식(incremental) 상향식(bottom-up) 방식으로 마이그레이션할 수 있습니다.
+
+예를 들어, 위에 표시된 애플리케이션이 원래 class path에 배치된 유사한 이름의 JAR 파일 세트로 Java SE 8용으로 빌드되었다고 가정하십시오. Java SE 9에서 그대로 실행하면 JAR 파일의 type이 이름 없는 모듈에 정의됩니다. 이 모듈은 모든 built-in 플랫폼 모듈을 포함하여 다른 모든 모듈을 읽습니다. 단순화를 위해 이전에 표시된 java.sql, java.xml, java.logging 및 java.base 모듈로 제한된다고 가정합니다. 따라서 우리는 다음과 같은 모듈 그래프를 얻습니다.
+
+![Module graph, with class path](https://github.com/ohkwon79/mywiki/assets/85176864/75db9f35-7e05-470c-a491-11cac6ad83b5)
+
+우리는 org-baz-qux.jar이 이름 없는 모듈에 남겨진 다른 두 JAR 파일의 어떤 type도 참조하지 않는다는 것을 알기 때문에 명명된 모듈로 즉시 변환할 수 있습니다. (우연히 원래 예제에서 이것을 알게 되었지만 아직 알지 못했다면 [jdeps](http:/##TBD)와 같은 도구의 도움으로 찾을 수 있습니다.) org.baz.qux에 대한 모듈 선언을 작성하고 모듈을 위한 소스 코드로 추가하고, 컴파일하고 결과를 모듈식 JAR 파일로 패키징합니다. 그런 다음 해당 JAR 파일을 module path에 배치하고 나머지는 class path에 남겨두면 개선된 모듈 그래프를 얻을 수 있습니다.
+
+![Module graph, with class path + org.baz.qux as a module](https://github.com/ohkwon79/mywiki/assets/85176864/f32da38e-af07-45ab-aaf2-5abd897a3501)
+
+이름 없는 모듈이 이제 새 org.baz.qux 모듈을 포함하는 모든 명명된 모듈을 읽기 때문에 com-foo-bar.jar 및 com-foo-app.jar의 코드는 계속 작동합니다.
+
+com-foo-bar.jar과 com-foo-app.jar의 모듈화도 유사하게 진행할 수 있으며, 결국 이전에 표시된 의도한 모듈 그래프로 끝납니다.
+
+![Module graph, with implied reads](https://github.com/ohkwon79/mywiki/assets/85176864/524bbf74-0e52-4fc2-b7eb-df65eebbd9f9)
+
+물론 원본 JAR 파일의 type에 대해 수행할 작업을 알면 세 가지 모두를 단일 단계에서 모듈화할 수 있습니다. 그러나 org-baz-qux.jar이 완전히 다른 팀이나 조직에 의해 독립적으로 유지 관리되는 경우 다른 두 구성 요소보다 먼저 모듈화할 수 있으며 마찬가지로 com-foo-bar.jar는 foo-app.jar 보다 먼저 모듈화할 수 있습니다.
