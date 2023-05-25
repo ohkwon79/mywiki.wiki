@@ -23,7 +23,7 @@
 * https://www.youtube.com/watch?v=rfOjch4p0Po[Modular Development with JDK 9] (60m video, Alex Buckley)
 * https://www.youtube.com/watch?v=QnMDsI2GbOc[Project Jigsaw: Under the Hood] (50m video, Alex Buckley)
 * https://www.youtube.com/watch?v=C5yX-elG4w0[Modules in One Lesson] & https://www.youtube.com/watch?v=p7jCvbzqnS0[Migrating to Modules] (50m live-coding videos, Mark Reinhold)
-* https://openjdk.org/projects/jigsaw/quick-start[Quick-Start Guide]
+* https://github.com/ohkwon79/mywiki/wiki/Jigsaw-quick-start[Quick-Start Guide]
 * JEPs
 ** https://openjdk.org/jeps/200[200: The Modular JDK] 모듈화된 JDK
 ** https://cr.openjdk.org/~mr/jigsaw/jdk9-module-summary.html[Module summary] 모듈 개요
