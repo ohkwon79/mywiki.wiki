@@ -61,8 +61,155 @@ com/foo/bar/alpha/Alpha.java
 
 모듈 이름은 패키지 이름처럼 충돌하지 않아야 합니다. 모듈 이름을 지정하는 데 권장되는 방법은 패키지 이름 지정에 오랫동안 권장되는 역방향 도메인 이름 패턴을 사용하는 것입니다. 따라서 모듈 이름은 내보낸 패키지 이름의 접두사가 되는 경우가 많지만 이 관계는 필수는 아닙니다.
 
-A module’s declaration does not include a version string, nor constraints upon the version strings of the modules upon which it depends. This is intentional: It is [not a goal](http://openjdk.java.net/projects/jigsaw/spec/reqs/02#version-selection) of the module system to solve the version-selection problem, which is best left to build tools and container applications.
+모듈의 선언에는 버전 문자열이 포함되지 않으며 의존하는 모듈의 버전 문자열에 대한 제약도 포함되지 않습니다. 이것은 의도적인 것입니다. 버전 선택 문제를 해결하는 것은 모듈 시스템의 [목표가 아니며](http://openjdk.java.net/projects/jigsaw/spec/reqs/02#version-selection), 이 문제는 build tool들과 container application들에게 남겨두는 것이 가장 좋습니다.
 
-Module declarations are part of the Java programming language, rather than a language or notation of their own, for several reasons. One of the most important is that module information must be available at both compile time and run time in order to achieve [fidelity across phases](http://openjdk.java.net/projects/jigsaw/spec/reqs/02#fidelity-across-all-phases), i.e., to ensure that the module system works in the same way at both compile time and run time. This, in turn, allows many kinds of errors to be prevented or, at least, reported earlier—at compile time—when they are easier to diagnose and repair.
+모듈 선언은 몇 가지 이유로 자체 언어나 표기법이 아니라 Java 프로그래밍 언어의 일부입니다. 가장 중요한 것 중 하나는 [_단계에 걸쳐 충실도_](http://openjdk.java.net/projects/jigsaw/spec/reqs/02#fidelity-across-all-phases)를 달성하기 위해, 즉 모듈 시스템이 compile time과 run time 모두에서 동일한 방식으로 작동하도록 하기 위해 compile time과 run time 모두에서 모듈 정보를 사용할 수 있어야 한다는 것입니다. 따라서 많은 종류의 오류를 방지하거나 적어도 진단 및 복구가 더 쉬운 compile time에 더 일찍 보고될 수 있습니다.
 
-Expressing module declarations in a source file which is compiled, along with the other source files in a module, into a class file for consumption by the Java virtual machine is the natural way in which to establish fidelity. This approach will be immediately familiar to developers, and not difficult for IDEs and build tools to support. An IDE, in particular, could suggest an initial module declaration for an existing component by synthesizing requires clauses from information already available in the component’s project description.
+모듈의 다른 소스 파일과 함께 JVM(Java Virtual Machine)에서 사용하기 위한 클래스 파일로 컴파일되는 소스 파일의 모듈 선언을 표현하는 것은 충실도를 확립하는 자연스러운 방법입니다. 이 접근 방식은 개발자에게 즉시 친숙할 것이며 IDE 및 빌드 도구가 지원하는 데 어렵지 않습니다. 특히 IDE는 구성 요소의 프로젝트 설명에서 이미 사용할 수 있는 정보에서 requires 절을 합성하여 기존 구성 요소에 대한 초기 모듈 선언을 제안할 수 있습니다.
+
+## 1.2 모듈 아티펙트(Module artifacts)
+기존 도구는 이미 JAR 파일을 생성, 조작 및 사용할 수 있으므로 채택 및 마이그레이션을 쉽게 하기 위해 _modular JAR 파일_을 정의합니다. modular JAR 파일은 루트 디렉토리에 module-info.class 파일도 포함한다는 점을 제외하면 모든 면에서 일반 JAR 파일과 같습니다. 예를 들어 위의 com.foo.bar 모듈에 대한 modular JAR 파일에는 다음 내용이 있을 수 있습니다.
+```
+META-INF/
+META-INF/MANIFEST.MF
+module-info.class
+com/foo/bar/alpha/AlphaFactory.class
+com/foo/bar/alpha/Alpha.class
+...
+```
+modular JAR 파일을 모듈로 사용할 수 있으며, 이 경우 module-info.class 파일은 모듈 선언을 포함합니다. 또는 일반 class-path에 배치할 수 있으며 이 경우 해당 module-info.class 파일은 무시됩니다. modular JAR 파일을 사용하면 라이브러리 관리자가 Java SE 9 이상에서 모듈로 작동하고 모든 릴리스에서 class-path에서 일반 JAR 파일로 작동하는 단일 아티팩트를 제공할 수 있습니다. jar 도구를 포함하는 Java SE 9의 구현은 modular JAR 파일을 쉽게 생성할 수 있도록 해당 도구를 향상시킬 것으로 기대합니다.
+
+Java SE 플랫폼의 참조 구현인 JDK를 모듈화하기 위해 JAR 파일을 넘어서는 새로운 아티팩트 형식을 도입하여 네이티브 코드, 구성 파일 및 JAR 파일과는 전혀 맞지 않는 기타 종류의 데이터를 수용합니다. 이 형식은 소스 파일에서 모듈 선언을 표현하고 클래스 파일로 컴파일하는 또 다른 이점을 활용합니다. 즉, 클래스 파일은 특정 아티팩트 형식과 독립적입니다. 잠정적으로 "JMOD"라고 명명된 이 새로운 형식을 표준화해야 하는지 여부는 아직 결정되지 않았습니다.
+
+## 1.3 모듈 디스크립터(Module descriptors)
+모듈 선언을 클래스 파일로 컴파일하는 것의 마지막 이점은 클래스 파일이 [이미 정확하게 정의되고 확장 가능한 형식](http://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.7.1)을 가지고 있다는 것입니다. 따라서 우리는 module-info.class 파일을 더 일반적이고 가벼운 _module descriptors_로 간주할 수 있습니다. 이 디스크립터는 소스 수준 모듈 선언의 컴파일된 형식뿐만 아니라 초기 컴파일시에 삽입되어 class-file 속성(attributes)으로 기록된 추가적인 종류의 정보도 포함합니다.
+
+예를 들어 IDE 또는 빌드 타임 패키징 도구는 모듈의 버전, 제목, 설명 및 라이센스와 같은 문서 정보가 포함된 속성을 삽입할 수 있습니다. 이 정보는 문서화, 진단 및 디버깅에 사용하기 위해 모듈 시스템의 리플렉션 기능을 통해 컴파일 타임과 런타임에 읽을 수 있습니다. 또한 OS별 패키지 아티팩트 구성의 다운스트림 도구에서 사용할 수도 있습니다. 특정 속성 세트는 표준화되지만 Java class-file 형식은 확장 가능하므로 다른 도구 및 프레임워크에서 필요에 따라 추가 속성을 정의할 수 있습니다. 비표준 속성은 모듈 시스템 자체의 동작에 영향을 미치지 않습니다.
+
+## 1.4 플랫폼 모듈(Platform modules)
+Java SE 9 플랫폼 사양은 모듈 시스템을 사용하여 플랫폼을 일련의 모듈로 나눕니다. Java SE 9 플랫폼의 구현에는 모든 플랫폼 모듈이 포함될 수도 있고 일부만 포함될 수도 있습니다.
+
+어쨌든 모듈 시스템에 특별히 알려진 유일한 모듈은 java.base라는 기본 모듈입니다. 기본 모듈은 모듈 시스템 자체를 포함하여 플랫폼의 모든 핵심 패키지를 정의하고 내보냅니다.
+```java
+module java.base {
+    exports java.io;
+    exports java.lang;
+    exports java.lang.annotation;
+    exports java.lang.invoke;
+    exports java.lang.module;
+    exports java.lang.ref;
+    exports java.lang.reflect;
+    exports java.math;
+    exports java.net;
+    ...
+}
+```
+base 모듈은 항상 존재합니다. 다른 모든 모듈은 base 모듈에 암시적으로 의존하지만 base 모듈은 다른 모듈에 의존하지 않습니다.
+
+나머지 플랫폼 모듈은 네이밍에 "java." 접두어를 공유합니다. 예를 들어 데이터베이스 연결을 위한 java.sql, XML 처리를 위한 java.xml 및 로깅을 위한 java.logging 등이 있습니다. Java SE 9 플랫폼 사양에 정의되지 않았지만 JDK에 포함되는 모듈은 규칙에 따라 네이밍에 "jdk." 접두어를 공유합니다.
+
+# 2 모듈 사용(USING MODULES)
+개별 모듈은 모듈 아티팩트에서 정의하거나 컴파일 타임 또는 런타임 환경에 내장할 수 있습니다. 각 단계에서 이들을 사용하려면 모듈 시스템은 이들을 찾은 다음 신뢰할 수 있는 구성과 강력한 캡슐화를 제공하기 위해 서로 어떻게 관련되는지 결정해야 합니다.
+
+## 2.1 모듈 패스(The module path)
+아티팩트에 정의된 모듈을 찾기 위해 모듈 시스템은 호스트 시스템에서 정의한 _module path_를 검색합니다. module path는 각 요소가 모듈 아티팩트이거나 모듈 아티팩트를 포함하는 디렉토리인 시퀀스입니다. module path의 요소는 적절한 모듈을 정의하는 첫 번째 아티팩트에 대해 순서대로 검색됩니다.
+
+module path는 class path와 실질적으로 다르며 더 강력합니다. class path의 고유한 취약성은 경로의 모든 아티팩트에서 개별 type을 찾는 수단이며 아티팩트 자체를 구별하지 않는 수단이라는 사실에 기인합니다. 이로 인해 아티팩트가 누락된 것을 미리 알 수 없습니다. 이것은 또한 서로 다른 아티팩트에서 같은 package에 같은 이름의 type을 정의할 수 있게 허용해줍니다. 동일한 논리적 프로그램 컴포넌트의 다른 버전의 아티펙트에서나 완전히 다른 컴포넌트의 아티팩트인 경우조차 가능합니다.
+
+반대로 module path는 개별 type이 아닌 전체 모듈을 찾는 수단입니다. 모듈 시스템이 module path의 아티팩트로 특정 종속성을 충족할 수 없거나 동일한 이름의 모듈을 정의하는 동일한 디렉토리에서 두 개의 아티팩트를 발견하면 컴파일러 또는 가상 머신이 오류를 보고하고 종료됩니다.
+
+컴파일 타임 또는 런타임 환경에 내장된 모듈은 module path의 아티팩트에 의해 정의된 모듈과 함께 통합적으로 _관찰 가능한 모듈_의 유니버스라고 합니다.
+
+The modules built-in to the compile-time or run-time environment, together with those defined by artifacts on the module path, are collectively referred to as the universe of observable modules.
+
+## 2.2 Resolution
+위의 com.foo.bar 모듈과 플랫폼의 java.sql 모듈을 사용하는 애플리케이션이 있다고 가정합니다. 응용 프로그램의 핵심부를 포함하는 모듈은 다음과 같이 선언됩니다.
+```java
+module com.foo.app {
+    requires com.foo.bar;
+    requires java.sql;
+}
+```
+이 초기 응용 프로그램 모듈이 주어지면 모듈 시스템은 그러한 종속성을 이행하기 위해 관찰 가능한 추가 모듈을 찾아 requires 절에 표현된 종속성을 해결한 다음 모든 모듈의 모든 종속성이 충족될 때까지 이러한 모듈의 종속성을 해결하는 식으로 진행합니다. 이 전이 폐쇄 계산의 결과는 다른 모듈에 의해 충족되는 종속성이 있는 각 모듈에 대해 첫 번째 모듈에서 두 번째 모듈로 향하는 에지를 포함하는 _module graph_입니다.
+
+com.foo.app 모듈에 대한 module graph를 구성하기 위해 모듈 시스템은 다음과 같은 java.sql 모듈의 선언을 검사합니다.
+```java
+module java.sql {
+    requires java.logging;
+    requires java.xml;
+    exports java.sql;
+    exports javax.sql;
+    exports javax.transaction.xa;
+}
+```
+또한 위에 이미 표시된 com.foo.bar 모듈의 선언과 org.baz.qux, java.logging 및 java.xml 모듈의 선언도 검사합니다. 간결하게 하기 위해 마지막 세 개는 다른 모듈에 대한 종속성을 선언하지 않기 때문에 여기에 표시되지 않습니다.
+
+이러한 모든 모듈 선언을 기반으로 com.foo.app 모듈에 대해 계산된 그래프에는 다음 노드와 에지가 포함됩니다.
+
+![Module graph](https://github.com/ohkwon79/mywiki/assets/85176864/93ff3993-4787-4e65-8bce-c8f46d3460f2)
+
+이 그림에서 진한 파란색 선은 requires 절에 표현된 명시적 종속 관계를 나타내고 밝은 파란색 선은 base 모듈에 대한 모든 모듈의 암시적 종속성을 나타냅니다.
+
+## 2.3 가시성(Readability)
+한 모듈이 모듈 그래프에서 다른 모듈에 직접 의존하는 경우 첫 번째 모듈의 코드는 두 번째 모듈의 유형을 참조할 수 있습니다. 따라서 우리는 첫 번째 모듈이 두 번째 모듈을 _읽거나_ 두 번째 모듈을 첫 번째 모듈에서 _읽을 수 있다_고 말합니다. 따라서 위의 그래프에서 com.foo.app 모듈은 com.foo.bar 및 java.sql 모듈을 읽지만 org.baz.qux, java.xml 또는 java.logging 모듈은 읽지 않습니다. java.logging 모듈은 java.sql 모듈에서 읽을 수 있지만 다른 모듈에서는 읽을 수 없습니다. (모든 모듈은 정의상 스스로 읽습니다.)
+
+모듈 그래프에 정의된 Readability 관계는 _신뢰할 수 있는 구성(Reliable Configuration)_의 기초입니다. 모듈 시스템은 모든 종속성이 정확히 하나의 다른 모듈에 의해 충족되고, 모듈 그래프가 비순환적이며, 모든 모듈이 주어진 패키지를 정의하는 최대 하나의 모듈을 읽도록 보장합니다. 동일한 이름의 패키지를 정의하는 모듈은 서로 간섭하지 않습니다.
+
+신뢰할 수 있는 구성(Reliable Configuration)은 단순히 더 안정적이지 않습니다. 그것은 또한 더 빠를 수 있습니다. 모듈의 코드가 패키지의 유형을 참조할 때 해당 패키지는 해당 모듈 또는 해당 모듈에서 읽은 모듈 중 정확히 하나에서 정의되도록 보장됩니다. 따라서 특정 type의 정의를 찾을 때 여러 모듈에서 또는 전체 class path를 따라 검색할 필요가 없습니다.
+
+## 2.4 Accessibility
+모듈 선언의 exports 절과 결합된 모듈 그래프에 정의된 Readability 관계는 _강력한 캡슐화_의 기초입니다. Java 컴파일러와 가상 머신은 한 모듈의 패키지에 있는 public type을 다른 모듈의 코드에서 _액세스할 수 있는(accessible)_ 것으로 간주합니다. 위에 정의된 의미에서 두 번째 모듈이 첫 번째 모듈을 읽을 수 있고 첫 번째 모듈이 해당 패키지를 내보낼 때(export)만 가능합니다. 즉, 두 가지 type S와 T가 서로 다른 모듈에 정의되어 있고 T가 public이면 S의 코드는 다음과 같은 경우 T에 _access_할 수 있습니다.
+1. S의 모듈은 T의 모듈을 읽고,
+1. T의 모듈은 T의 패키지를 내보냅니다
+
+모듈 경계를 넘어 참조된 type은 이러한 방식으로 액세스할 수 없으며, private 메서드나 필드를 사용할 수 없는 것처럼 사용할 수 없습니다. 이를 사용하려고 하면 컴파일러에서 오류가 보고되거나 JVM(Java Virtual Machine)에 의해 IllegalAccessError가 발생하거나 리플렉션 런타임 API에 의해 IllegalAccessException이 발생합니다. 따라서 type이 public으로 선언된 경우에도 모듈 선언에서 해당 패키지를 export하지 않으면 해당 모듈의 코드에서만 액세스할 수 있습니다.
+
+모듈 경계를 넘어 참조되는 메서드 또는 필드는 이러한 의미에서 해당 엔클로징 type에 액세스할 수 있고 멤버 자체의 선언에서도 액세스를 허용하는 경우 액세스할 수 있습니다.
+
+위 module graph의 경우 강력한 캡슐화가 어떻게 작동하는지 확인하기 위해 각 모듈에 내보내는 패키지로 레이블을 지정합니다.
+
+![Module graph, with exports](https://github.com/ohkwon79/mywiki/assets/85176864/0f5c8aad-6dbe-420a-8ec3-5dcd769cd180)
+
+com.foo.app 모듈의 코드는 com.foo.app이 com.foo.bar 모듈을 의존하고 읽기 때문에 그리고, com.foo.bar 모듈은 com.foo.bar.alpha 패키지를 exports 하고 있기 때문에 com.foo.bar.alpha 패키지에 선언된 public type에 액세스할 수 있습니다. com.foo.bar가 내부 패키지 com.foo.bar.internal을 포함하는 경우 com.foo.bar가 그 패키지를 내보내지 않기 때문에 com.foo.app의 코드는 해당 패키지의 모든 type에 액세스할 수 없습니다. com.foo.app이 org.baz.qux 모듈에 의존하지 않기 때문에 com.foo.app의 코드는 org.baz.qux 패키지의 type을 참조할 수 없고, 읽지 않습니다.
+
+## 2.5
+ 암시적 가시성(Implied readability)
+한 모듈이 다른 모듈을 읽으면 어떤 상황에서는 논리적으로 다른 모듈도 읽어야 합니다.
+
+
+예를 들어 플랫폼의 java.sql 모듈은 java.logging 및 java.xml 모듈에 의존하는데, 이는 해당 모듈의 유형을 사용하는 구현 코드를 포함할 뿐만 아니라 서명이 해당 모듈의 유형을 참조하는 유형을 정의하기 때문입니다. 특히 java.sql.Driver 인터페이스는 다음 public 메소드를 선언합니다.
+```java
+public Logger getParentLogger();
+```
+여기서 Logger는 java.logging 모듈이 내보낸 java.util.logging 패키지에 선언된 type입니다.
+
+예를 들어, com.foo.app 모듈의 코드가 logger를 획득한 다음 메시지를 기록하기 위해 이 메서드를 호출한다고 가정합니다.
+```java
+String url = ...;
+Properties props = ...;
+Driver d = DriverManager.getDriver(url);
+Connection c = d.connect(url, props);
+d.getParentLogger().info("Connection acquired");
+```
+
+com.foo.app 모듈이 위와 같이 선언되면 작동하지 않습니다. getParentLogger 메소드는 com.foo.app 모듈에서 읽을 수 없는 java.logging 모듈에서 선언된 유형인 Logger를 반환합니다. 따라서 Logger 클래스의 info 메서드 호출은 해당 클래스와 해당 메서드에 액세스할 수 없기 때문에 compile time과 run time 모두에서 실패합니다.
+
+이 문제에 대한 한 가지 해결책은 java.sql 모듈에 의존하고 getParentLogger 메서드에 의해 반환된 Logger 객체를 사용하는 코드를 포함하는 모든 모듈의 모든 작성자가 java.logging 모듈에 대한 종속성을 선언하는 것을 기억하기를 바라는 것입니다. 물론 이 접근 방식은 "최소한의 놀라움" 원칙을 위반하기 때문에 신뢰할 수 없습니다. 한 모듈이 두 번째 모듈에 의존하는 경우 두 번째 모듈에서 유형이 정의되더라도 모든 유형이 첫 번째 모듈을 사용해야 한다고 예상하는 것은 당연합니다. 모듈은 첫 번째 모듈에만 의존하는 모듈에 즉시 액세스할 수 있습니다.
+
+따라서 우리는 모듈 선언을 확장하여 하나의 모듈이 종속된 추가 모듈에 종속된 모든 모듈에 대한 가독성을 부여할 수 있습니다. 이러한 _암시적 가시성(implied readability)_은 requires 절에 public 한정자를 포함하여 표현됩니다. java.sql 모듈의 선언은 실제로 다음과 같습니다.
+```java
+module java.sql {
+    requires public java.logging;
+    requires public java.xml;
+    exports java.sql;
+    exports javax.sql;
+    exports javax.transaction.xa;
+}
+```
+public 한정자는 java.sql 모듈에 의존하는 모든 모듈이 java.sql 모듈뿐만 아니라 java.logging 및 java.xml 모듈도 읽는다는 것을 의미합니다. 따라서 위에 표시된 com.foo.app 모듈에 대한 모듈 그래프에는 두 개의 추가 진한 파란색 가장자리가 포함되어 있으며 녹색 가장자리로 java.sql 모듈에 암시되어 있으므로 해당 모듈에 연결됩니다.
+
+![Module graph, with implied reads](https://github.com/ohkwon79/mywiki/assets/85176864/8e41cb4a-9f9d-4ddc-950e-6e98d373268d)
+
+com.foo.app 모듈은 이제 선언에는 해당 모듈이 언급되지 않더라도 java.logging 및 java.xml 모듈의 exported 패키지에 있는 모든 public 유형에 액세스하는 코드를 포함할 수 있습니다.
+
+일반적으로 한 모듈이 메서드 signature에 두 번째 모듈의 패키지를 참조하는 type을 포함하는 패키지를 내보내는 경우 첫 번째 모듈의 선언에는 두 번째 모듈에 대한 public 종속성이 필요합니다. 이렇게 하면 첫 번째 모듈에 의존하는 다른 모듈이 자동으로 두 번째 모듈을 읽을 수 있으므로 해당 모듈의 exported 패키지에 있는 모든 유형에 액세스할 수 있습니다.
