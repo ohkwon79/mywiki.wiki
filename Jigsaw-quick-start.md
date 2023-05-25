@@ -1,12 +1,11 @@
 이 문서는 https://openjdk.org/projects/jigsaw/quick-start 를 한글로 번역한 것입니다.
 
 # Project Jigsaw: Module System Quick-Start Guide
+이 문서는 개발자가 모듈을 시작할 수 있도록 몇 가지 간단한 예를 제공합니다.
 
-This document provides a few simple examples to get developers started with modules.
+예제의 파일 경로는 슬래시를 사용하고 경로 구분 기호는 콜론입니다. Microsoft Windows의 개발자는 경로 구분 기호로 백슬래시와 세미콜론이 있는 파일 경로를 사용해야 합니다.
 
-The file paths in the examples use forward slashes, and the path separators are colons. Developers on Microsoft Windows should use file paths with back slashes and a semi-colon as the path separator.
-
-* [Greetings](https://openjdk.org/projects/jigsaw/quick-start#greetings)
+* [Greetings](#greetings)
 * [Greetings world](https://openjdk.org/projects/jigsaw/quick-start#greetingsworld)
 * [Multi-module compilation](https://openjdk.org/projects/jigsaw/quick-start#multimodulecompile)
 * [Packaging](https://openjdk.org/projects/jigsaw/quick-start#packaging)
