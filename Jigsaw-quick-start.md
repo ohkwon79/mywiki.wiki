@@ -6,13 +6,13 @@
 예제의 파일 경로는 슬래시를 사용하고 경로 구분 기호는 콜론입니다. Microsoft Windows의 개발자는 경로 구분 기호로 백슬래시와 세미콜론이 있는 파일 경로를 사용해야 합니다.
 
 * [Greetings](#greetings)
-* [Greetings world](#greetingsworld)
-* [Multi-module compilation](https://openjdk.org/projects/jigsaw/quick-start#multimodulecompile)
+* [Greetings world](#greetings-world)
+* [Multi-module compilation](#multi-module-compile)
 * [Packaging](https://openjdk.org/projects/jigsaw/quick-start#packaging)
-* [Missing requires or missing exports](https://openjdk.org/projects/jigsaw/quick-start#missing)
-* [Services](https://openjdk.org/projects/jigsaw/quick-start#services)
-* [The linker](https://openjdk.org/projects/jigsaw/quick-start#linker)
-* [--patch-module](https://openjdk.org/projects/jigsaw/quick-start#xoverride)
+* [Missing requires or missing exports](#missing-requires-or-missing-exports)
+* [Services](#services)
+* [The linker](#linker)
+* [--patch-module](#--patch-module)
 
 ## Greetings
 첫 번째 예제는 단순히 "Greetings!"를 출력하는 com.greetings라는 모듈입니다. 모듈은 모듈 선언(module-info.java)과 기본 클래스의 두 가지 소스 파일로 구성됩니다.
@@ -289,7 +289,8 @@ Finally we run it:
     $ java -p mods -m com.greetings/com.greetings.Main
     class org.fastsocket.FastNetworkSocket
 The output confirms that the service provider has been located and that it was used as the factory for the NetworkSocket.
-The linker
+
+## The linker
 jlink is the linker tool and can be used to link a set of modules, along with their transitive dependences, to create a custom modular run-time image (see [JEP 220](http://openjdk.java.net/jeps/220)).
 The tool currently requires that modules on the module path be packaged in modular JAR or JMOD format. The JDK build packages the standard and JDK-specific modules in JMOD format.
 
@@ -303,7 +304,7 @@ The directory mlib on the module path contains the artifact for module com.greet
 
 The jlink tool supports many advanced options to customize the generated image, see jlink --help for more options.
 
---patch-module
+## --patch-module
 Developers that checkout java.util.concurrent classes from Doug Lea's CVS will be used to compiling the source files and deploying those classes with -Xbootclasspath/p.
 -Xbootclasspath/p has been removed, its module replacement is the option --patch-module to override classes in a module. It can also be used to augment the contents of module. The --patch-module option is also supported by javac to compile code "as if" part of the module.
 
