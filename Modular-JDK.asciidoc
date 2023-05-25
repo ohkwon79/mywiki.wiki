@@ -17,7 +17,7 @@
 
 
 == 주요 문서, 프레젠테이션 및 기타 리소스
-* https://openjdk.org/projects/jigsaw/spec/sotms[The State of the Module System] (written overview, Mark Reinhold)
+* https://github.com/ohkwon79/mywiki/wiki/The-State-of-the-Module-System[The State of the Module System] (written overview, Mark Reinhold)
 * https://www.youtube.com/watch?v=l1s7R85GF1A[Make Way for Modules!] (30m 비디오 개요, Mark Reinhold)
 * https://www.youtube.com/watch?v=eU8hCCjGSbE[Prepare for JDK 9] (50m video, Alan Bateman)
 * https://www.youtube.com/watch?v=rfOjch4p0Po[Modular Development with JDK 9] (60m video, Alex Buckley)
@@ -63,7 +63,7 @@ https://openjdk.org/projects/jigsaw/spec/sotms/2015-09-08[The State of the Modul
 
 
 
-호환성 및 마이그레이션에 대한 새로운 자료가 포함된 https://openjdk.org/projects/jigsaw/spec/sotms/[The State of the Module System]의 업데이트된 버전도 2016년 3월에 게시되었습니다.
+호환성 및 마이그레이션에 대한 새로운 자료가 포함된 https://github.com/ohkwon79/mywiki/wiki/The-State-of-the-Module-System[The State of the Module System]의 업데이트된 버전도 2016년 3월에 게시되었습니다.
 
 https://openjdk.org/projects/jigsaw/spec[JSR 376]에 의해 지정되고 https://openjdk.org/jeps/261[JEP 261]에 의해 구현된 모듈 시스템 자체는 2016년 3월에 JDK 9 빌드 111에 병합되었습니다.
 
