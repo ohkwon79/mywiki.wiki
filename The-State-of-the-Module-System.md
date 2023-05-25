@@ -172,8 +172,7 @@ module java.sql {
 
 com.foo.app 모듈의 코드는 com.foo.app이 com.foo.bar 모듈을 의존하고 읽기 때문에 그리고, com.foo.bar 모듈은 com.foo.bar.alpha 패키지를 exports 하고 있기 때문에 com.foo.bar.alpha 패키지에 선언된 public type에 액세스할 수 있습니다. com.foo.bar가 내부 패키지 com.foo.bar.internal을 포함하는 경우 com.foo.bar가 그 패키지를 내보내지 않기 때문에 com.foo.app의 코드는 해당 패키지의 모든 type에 액세스할 수 없습니다. com.foo.app이 org.baz.qux 모듈에 의존하지 않기 때문에 com.foo.app의 코드는 org.baz.qux 패키지의 type을 참조할 수 없고, 읽지 않습니다.
 
-## 2.5
- 암시적 가시성(Implied readability)
+## 2.5 암시적 가시성(Implied readability)
 한 모듈이 다른 모듈을 읽으면 어떤 상황에서는 논리적으로 다른 모듈도 읽어야 합니다.
 
 
