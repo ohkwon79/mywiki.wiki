@@ -81,5 +81,4 @@ jabba link system@1.8.72 /Library/Java/JavaVirtualMachines/jdk1.8.0_72.jdk
 ```
 
 ### 디폴트 JVM 버전 설정
-jabba는 use 명령을 사용한 java 사용 설정에만 관여합니다. 시스템 환경변수를 세팅하는 일은 하지 않으므로
-[[jenv]] 를 사용해야 합니다.
+jabba 는 전역 PATH 설정 및 전역 JAVA_HOME 환경변수 설정을 지원하지 않으므로, 다른 방법 사용이 필요합니다.
