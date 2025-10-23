@@ -1,8 +1,8 @@
-jabba - nvm 과 유사한 사용법으로 사용할 수 있는 jvm 버전관리 도구이다.
+jabba - nvm 과 유사한 사용법으로 사용할 수 있는 jvm 버전관리 도구입니다.
 
 홈페이지: https://github.com/Jabba-Team/jabba
 
-jdk 배포판은 [DiscoAPI](https://github.com/foojayio/discoapi) 에서 공유되는 것을 사용한다.
+jdk 배포판은 [DiscoAPI](https://github.com/foojayio/discoapi) 에서 공유되는 것을 사용합니다.
 
 ## 설치방법
 Windows:
